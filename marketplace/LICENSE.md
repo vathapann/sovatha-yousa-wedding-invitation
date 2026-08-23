@@ -1,6 +1,6 @@
 # Template License
 
-Copyright © Wedding Templates (sovathapann@gmail.com). All rights reserved.
+Copyright © Weditation Templates (sovathapann@gmail.com). All rights reserved.
 
 Each template sold through this site is licensed, not sold outright. By
 purchasing a template, the buyer receives:

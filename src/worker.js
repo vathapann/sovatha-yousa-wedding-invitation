@@ -188,6 +188,59 @@ async function serveInvite(request, env, url) {
 // Shared by /i/<slug>/… and custom domains. `rest` is the path after the
 // invitation root: "/" for the page itself, "/<invitee-name>" for a
 // personalized page, anything else proxies the template's assets.
+function escapeAttr(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Title, description and preview image for an invitation, built from the
+// couple's own config so shared links show them rather than the template's
+// sample couple.
+function inviteMetaTags(config, url) {
+  const a = String(config.coupleA || "").trim();
+  const b = String(config.coupleB || "").trim();
+  const both = a && b ? `${a} & ${b}` : a || b || "Our wedding";
+  const title = both + (config.dateDisplay ? ` · ${config.dateDisplay}` : "");
+  const description = [both, config.dateDisplay, config.venueName]
+    .filter(Boolean).join(" · ") || both;
+
+  // Whichever photo they've actually uploaded — a preview card with no image
+  // is a much weaker share than one with their own picture.
+  let image = config.heroImage || config.animeImage || config.storyImage ||
+    (Array.isArray(config.gallery) && config.gallery[0]) || null;
+
+  // Photo URLs carry whatever origin they were uploaded under, so an
+  // invitation served from a custom domain would advertise a preview image on
+  // workers.dev. Same-origin keeps previewers (and the couple) from seeing a
+  // stranger's hostname on their own invitation.
+  if (image) {
+    try {
+      const p = new URL(image, url.origin).pathname;
+      if (p.startsWith("/photos/")) image = `${url.origin}${p}`;
+    } catch { /* leave a non-URL value alone */ }
+  }
+  const pageUrl = `${url.origin}${url.pathname}`;
+
+  const t = escapeAttr(title);
+  const d = escapeAttr(description);
+  const tags =
+    `<meta name="description" content="${d}">` +
+    `<meta property="og:type" content="website">` +
+    `<meta property="og:site_name" content="${escapeAttr(both)}">` +
+    `<meta property="og:title" content="${t}">` +
+    `<meta property="og:description" content="${d}">` +
+    `<meta property="og:url" content="${escapeAttr(pageUrl)}">` +
+    (image ? `<meta property="og:image" content="${escapeAttr(image)}">` +
+             `<meta property="og:image:alt" content="${t}">` : "") +
+    `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">` +
+    `<meta name="twitter:title" content="${t}">` +
+    `<meta name="twitter:description" content="${d}">` +
+    (image ? `<meta name="twitter:image" content="${escapeAttr(image)}">` : "");
+
+  return { title, description, image, tags };
+}
+
 async function serveInviteCore(env, url, invite, rest) {
   const slug = invite.slug;
   let guest = null;
@@ -229,8 +282,20 @@ async function serveInviteCore(env, url, invite, rest) {
     if (row) guest = { code: row.code, nameEn: row.name_en, nameKm: row.name_km };
   }
 
-  const payload = { slug, ...JSON.parse(invite.config_json), guest };
+  const config = JSON.parse(invite.config_json);
+  const payload = { slug, ...config, guest };
+
+  // Link previews are built by crawlers that never run JavaScript, so the
+  // couple's details have to be in the HTML we serve. invite.js sets
+  // document.title too, but that is far too late for Telegram or Messenger —
+  // without this every shared invitation shows the template's placeholder pair.
+  const meta = inviteMetaTags(config, url);
+  html = html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(meta.title)}</title>`)
+    .replace(/<meta\s+name=["']description["'][^>]*>/gi, "");
+
   const inject =
+    meta.tags +
     `<script>window.INVITE=${JSON.stringify(payload).replace(/</g, "\\u003c")}</script>` +
     `<script defer src="/invite.js"></script>`;
   html = html.includes("</head>") ? html.replace("</head>", inject + "</head>") : inject + html;
@@ -1148,8 +1213,18 @@ async function coupleAddGuests(request, env, url) {
   const guests = Array.isArray(body.guests) ? body.guests.slice(0, 500) : [];
   if (!guests.length) return json({ error: "guests[] required" }, 400);
 
+  // Each upload is the complete list, so the previous one is cleared first.
+  // Re-uploading a corrected spreadsheet otherwise piled duplicates on top,
+  // and every clash gained a "-a3" suffix that broke the tidy name links.
+  // RSVPs are deliberately left alone: they carry the guest's typed name, so
+  // a reply survives its guest row being replaced.
+  const prior = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM guests WHERE slug = ?"
+  ).bind(slug).first();
+  await env.DB.prepare("DELETE FROM guests WHERE slug = ?").bind(slug).run();
+
   const created = await addGuestList(env, slug, guests, url.origin);
-  return json({ ok: true, guests: created });
+  return json({ ok: true, replaced: prior ? prior.n : 0, guests: created });
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -1496,8 +1571,11 @@ async function serveDashboard(request, env, url) {
   <h2>Personalized guest links (${guests.length})</h2>
   <div class="sharebox" style="display:block">
     <p style="margin:0 0 10px">Upload your guest list — Excel (.xlsx) or CSV, one guest per row:
-      <b>column A</b> = name, <b>column B</b> = Khmer name (optional).
+      <b>column A</b> = the guest's name, exactly as it should be greeted.
       Each guest gets their own link like <code>${esc(inviteUrl)}sok-dara</code>.</p>
+    <p style="margin:0 0 10px;color:#8a7a72;font-size:.85rem">
+      Uploading <b>replaces</b> your whole guest list — send the complete
+      spreadsheet each time. Replies already received are kept.</p>
     <input type="file" id="guestFile" accept=".xlsx,.xls,.csv">
     <button id="guestUploadBtn">Upload guest list</button>
     <div id="guestUploadMsg" style="margin-top:8px;color:var(--sub);"></div>
@@ -1535,7 +1613,7 @@ async function serveDashboard(request, env, url) {
         return;
       }
       var guests = rows
-        .map(function (r) { return { nameEn: String(r[0] || '').trim(), nameKm: String(r[1] || '').trim() }; })
+        .map(function (r) { return { nameEn: String(r[0] || '').trim() }; })
         .filter(function (g) { return g.nameEn && !/^(name|guest|no\\.?|#)$/i.test(g.nameEn); });
       if (!guests.length) { btn.disabled = false; msg.textContent = 'No names found in column A.'; return; }
 
@@ -1548,7 +1626,9 @@ async function serveDashboard(request, env, url) {
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (!d.ok) throw new Error(d.error || 'Upload failed');
-          msg.textContent = 'Added ' + d.guests.length + ' guests — reloading…';
+          msg.textContent = (d.replaced
+            ? 'Replaced ' + d.replaced + ' guests with ' + d.guests.length
+            : 'Added ' + d.guests.length + ' guests') + ' — reloading…';
           location.reload();
         })
         .catch(function (err) { btn.disabled = false; msg.textContent = err.message; });
