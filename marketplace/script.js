@@ -1,6 +1,6 @@
 const UI_TEXT = {
   preview: { en: "Preview", km: "មើលសាកល្បង" },
-  buy: { en: "Buy", km: "ទិញ" },
+  contact: { en: "Contact us", km: "ទាក់ទងមកយើង" },
   redirecting: { en: "Redirecting…", km: "កំពុងបញ្ជូន..." },
   checkoutError: {
     en: "Sorry, checkout couldn't start. Please try again or email us.",
@@ -62,7 +62,7 @@ function renderCatalog() {
           <span class="price">${tpl.price}</span>
           <div class="card-actions">
             <a class="preview-btn" href="${tpl.previewUrl}" target="_blank" rel="noopener">${t("preview")}</a>
-            <button class="buy-btn" data-template-id="${tpl.id}">${t("buy")}</button>
+            <a class="buy-btn" href="https://t.me/sovathapann" target="_blank" rel="noopener">${t("contact")}</a>
           </div>
         </div>
       </div>
@@ -75,12 +75,6 @@ async function loadCatalog() {
   allTemplates = await fetch("/templates.json").then((res) => res.json());
   renderCatalog();
 
-  document.getElementById("catalog").addEventListener("click", (event) => {
-    const button = event.target.closest(".buy-btn");
-    if (!button) return;
-    // Checkout flow: contact + terms → ABA/KHQR payment + slip → intake.
-    window.location.href = `/checkout.html?template=${encodeURIComponent(button.dataset.templateId)}`;
-  });
 }
 
 function setupSearchAndChips() {

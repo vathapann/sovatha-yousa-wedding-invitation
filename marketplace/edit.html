@@ -842,7 +842,7 @@
       renderScheduleList();
 
       // These templates' hero sections are purely typographic — no photo slot to fill.
-      if (d.templateId === 'emerald-wreath' || d.templateId === 'champa-blossom') {
+      if (['emerald-wreath', 'champa-blossom', 'sakura-romance', 'ivory-vows'].indexOf(d.templateId) !== -1) {
         document.getElementById('heroPhotoSection').hidden = true;
       }
       heroPhotoUrl = c.heroImage || '';

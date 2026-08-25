@@ -1,0 +1,1053 @@
+<!--
+  © Wedding Templates (sovathapann@gmail.com). "Sakura Romance" template.
+  Licensed for single-event personal use by the purchasing couple only.
+  Redistribution, resale, or reuse of this source as a template for other
+  couples/events is prohibited without written permission. See /LICENSE.md.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sovatha &amp; Yousa · 23 Nov 2026</title>
+<meta name="description" content="Sovatha & Yousa — wedding invitation, 23 November 2026.">
+<meta name="theme-color" content="#fbe9f0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Jost:wght@300;400;500&family=Moul&family=Noto+Serif+Khmer:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     PALETTE — "Sakura Romance" — blush paper, cherry blossom,
+     rose garden, glossy pink hearts and soft romantic light.
+     ============================================================ */
+  :root{
+    --page:#fdf6f9; --section:#fbeaf1; --ink:#6b4453; --sub:#a9808f;
+    --primary:#e98fb0; --blush:#f7c4d6; --deep:#c56b8c;
+    --accent:#f4a7c4; --line:#f5d9e3; --ondark:#fff7fa;
+    --rose:#ef7fa5; --rose-deep:#d95c85; --leaf:#9dbb8a; --cream:#fdf3e7;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#efdde5;
+    font-family:'Jost',sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .km{font-family:'Noto Serif Khmer',serif;}
+  .invite{
+    max-width:480px;margin:0 auto;background:var(--page);
+    position:relative;overflow:hidden;
+    box-shadow:0 30px 80px rgba(107,68,83,.26);
+  }
+  h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:34px;line-height:1.12;color:var(--ink);margin:0 0 18px;}
+  .eyebrow{letter-spacing:.34em;font-size:11px;text-transform:uppercase;color:var(--deep);margin-bottom:14px;}
+  section{position:relative;}
+
+  /* ---- Photo placeholder. To use a real photo: set a background-image,
+         e.g. style="background-image:url('me.jpg')" on the .ph element. ---- */
+  .ph{
+    background-color:var(--section);
+    background-image:linear-gradient(135deg,rgba(197,107,140,.08) 25%,transparent 25%,transparent 50%,rgba(197,107,140,.08) 50%,rgba(197,107,140,.08) 75%,transparent 75%);
+    background-size:18px 18px;background-position:center;background-repeat:no-repeat;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ph[style*="url"]{background-size:cover;}
+  .ph span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);opacity:.8;}
+  .ph[style*="url"] span{display:none;}
+
+  /* ============================================================
+     HERO — the illustrated blossom scene
+     ============================================================ */
+  .hero{
+    min-height:100svh;min-height:100vh;position:relative;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;
+    background:
+      radial-gradient(120% 78% at 50% 34%, #fefafc 0%, #fdeff5 46%, #f9e2ec 78%, #f6d8e6 100%);
+  }
+  /* concentric "scribble" texture of the original paper */
+  .hero .swirl{
+    position:absolute;inset:-10%;pointer-events:none;
+    background:repeating-radial-gradient(circle at 50% 40%,
+      rgba(226,150,182,0) 0 7px, rgba(226,150,182,.075) 7px 8.4px);
+    -webkit-mask-image:radial-gradient(70% 55% at 50% 40%,#000 30%,transparent 78%);
+            mask-image:radial-gradient(70% 55% at 50% 40%,#000 30%,transparent 78%);
+    opacity:.75;
+  }
+  /* paper fibre grain */
+  .hero .grain{
+    position:absolute;inset:0;pointer-events:none;opacity:.42;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+  /* the double pink rule that frames the original card */
+  .hero .frame{position:absolute;inset:16px;border:2.5px solid rgba(244,167,196,.85);pointer-events:none;}
+  .hero .frame::before{content:"";position:absolute;inset:7px;border:1px solid rgba(249,201,220,.9);}
+
+  /* --- decorative layers: outer div = parallax, inner div = breeze --- */
+  .lyr{position:absolute;pointer-events:none;will-change:transform;
+       transform:translate3d(calc(var(--tx,0px) * var(--d,1)),calc(var(--ty,0px) * var(--d,1)),0);}
+  .lyr svg{width:100%;height:auto;display:block;overflow:visible;}
+  .breeze{transform-origin:var(--o,50% 0%);animation:sway var(--dur,9s) ease-in-out infinite;}
+
+  .l-branch{top:-2%;right:-8%;width:74%;--d:1.5;}
+  .l-branch .breeze{--o:92% 6%;--dur:11s;}
+  .l-bloom-l{left:-8%;top:33%;width:44%;--d:2.1;}
+  .l-bloom-l .breeze{--o:6% 40%;--dur:9.5s;}
+  .l-bloom-br{right:-4%;bottom:2%;width:34%;--d:1.2;}
+  .l-bloom-br .breeze{--o:88% 88%;--dur:10.5s;}
+  .l-curl-a{left:0;top:12%;width:26%;--d:.7;}
+  .l-curl-b{right:0;top:26%;width:26%;--d:.7;transform:scaleX(-1);}
+  .l-curl-b{transform:translate3d(calc(var(--tx,0px) * var(--d,1)),calc(var(--ty,0px) * var(--d,1)),0) scaleX(-1);}
+  .l-curl-c{left:0;top:62%;width:26%;--d:.7;}
+  .l-hills{left:0;right:0;bottom:14%;width:100%;--d:.45;}
+  .l-couple{left:50%;bottom:11%;width:96%;margin-left:-48%;--d:.9;}
+  .l-roses{left:-2%;right:-2%;bottom:-2%;width:104%;--d:2.6;}
+  .l-roses .breeze{--o:50% 100%;--dur:8.5s;}
+
+  /* --- the invitation copy sitting where the original had its lettering --- */
+  .hero-copy{position:relative;z-index:6;width:100%;padding:12svh 30px 0;text-align:center;}
+  .hero-copy .mono{width:74px;margin:0 auto 14px;}
+  .hero-copy .mono svg{width:100%;height:auto;display:block;}
+  .hero-copy .bless{font-family:'Noto Serif Khmer',serif;font-size:12px;line-height:2.05;color:var(--deep);opacity:.92;margin-bottom:16px;}
+  .hero-copy .kicker{letter-spacing:.38em;font-size:10px;text-transform:uppercase;color:var(--sub);margin-bottom:12px;}
+  .hero-copy .n{font-family:'Great Vibes',cursive;font-size:52px;line-height:1.06;color:var(--ink);text-shadow:0 2px 18px rgba(255,255,255,.9);}
+  .hero-copy .amp{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0;}
+  .hero-copy .amp i{display:block;width:34px;height:1px;background:var(--accent);opacity:.85;}
+  .hero-copy .amp svg{width:17px;height:17px;display:block;}
+  .hero-copy .rule{width:56px;height:1px;background:var(--accent);opacity:.8;margin:20px auto 16px;}
+  .hero-copy .date{letter-spacing:.34em;font-size:12px;text-transform:uppercase;color:var(--ink);}
+  .hero-copy .place{letter-spacing:.22em;font-size:10px;text-transform:uppercase;color:var(--sub);margin-top:8px;}
+
+  .scrollhint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .6s ease;}
+  .scrollhint .lbl{letter-spacing:.28em;font-size:9px;text-transform:uppercase;color:var(--ink);opacity:.6;}
+  .scrollhint .bar{width:1px;height:22px;background:var(--deep);opacity:.5;animation:nudge 1.8s ease-in-out infinite;}
+
+  /* ============================================================
+     ROMANTIC FX — sparkles, hearts, bokeh, flares
+     A fixed pane over the card so the whole page twinkles.
+     ============================================================ */
+  /* The pane floats over the whole card, but a soft mask thins it down the
+     middle so the names and details always stay the dominant thing on screen. */
+  .fx{position:fixed;top:0;left:50%;transform:translateX(-50%);
+      width:min(480px,100vw);height:100svh;height:100vh;
+      pointer-events:none;z-index:40;overflow:hidden;
+      -webkit-mask-image:linear-gradient(90deg,#000 0 18%,rgba(0,0,0,.22) 36%,rgba(0,0,0,.22) 64%,#000 82% 100%);
+              mask-image:linear-gradient(90deg,#000 0 18%,rgba(0,0,0,.22) 36%,rgba(0,0,0,.22) 64%,#000 82% 100%);}
+  .fx > *{position:absolute;will-change:transform,opacity;}
+
+  .sparkle{width:var(--s,7px);height:var(--s,7px);opacity:0;
+           animation:twinkle var(--dur,4s) ease-in-out infinite var(--del,0s);}
+  .sparkle svg{width:100%;height:100%;display:block;}
+  .sparkle .core{fill:#fff;}
+  .sparkle .halo{fill:var(--c,#f7a8c8);opacity:.75;}
+
+  .glit{width:var(--s,3px);height:var(--s,3px);border-radius:50%;
+        background:radial-gradient(circle,#fff 0 35%,var(--c,#f9b9d1) 36% 70%,transparent 71%);
+        opacity:0;animation:twinkle var(--dur,2.6s) ease-in-out infinite var(--del,0s);}
+
+  .heart{width:var(--s,18px);height:var(--s,18px);opacity:0;}
+  .heart svg{width:100%;height:100%;display:block;}
+  .heart.drift{animation:drift var(--dur,17s) ease-in-out infinite var(--del,0s);}
+  .heart.rise{animation:rise var(--dur,19s) linear infinite var(--del,0s);}
+  .heart.blink .hp{animation:beat var(--bd,3.2s) ease-in-out infinite var(--del,0s);}
+  .heart.soft .hp{fill:var(--c,#f7a8c8);opacity:.34;}
+  .heart.soft .hl{display:none;}
+  .heart.glossy .hp{fill:url(#gGloss);}
+  .heart.glossy{filter:drop-shadow(0 0 6px rgba(240,120,165,.45));}
+
+  .flare{width:var(--s,150px);height:var(--s,150px);opacity:0;
+         animation:flare var(--dur,15s) ease-in-out infinite var(--del,0s);}
+  .flare svg{width:100%;height:100%;display:block;filter:blur(9px);}
+  .flare .hp{fill:var(--c,#ffb3d0);opacity:.5;}
+  .flare .hl{display:none;}
+
+  .bokeh{width:var(--s,90px);height:var(--s,90px);border-radius:50%;opacity:0;
+         background:radial-gradient(circle at 38% 34%,rgba(255,255,255,.75) 0 12%,var(--c,rgba(248,164,198,.5)) 13% 58%,rgba(248,164,198,0) 72%);
+         filter:blur(2px);
+         animation:bokeh var(--dur,26s) linear infinite var(--del,0s);}
+
+  /* glitter that clings to the couple and the flowers, inside the hero */
+  .hero .glitter{position:absolute;inset:0;z-index:5;pointer-events:none;}
+  .hero .glitter > *{position:absolute;}
+
+  .petal{position:absolute;width:var(--s,11px);height:var(--s,11px);opacity:0;
+         z-index:5;animation:petalfall var(--dur,14s) linear infinite var(--del,0s);}
+  .petal svg{width:100%;height:100%;display:block;}
+
+  /* ---- KEYFRAMES — everything slow, nothing snappy ---- */
+  @keyframes sway{
+    0%,100%{transform:rotate(-1.1deg) translateY(0);}
+    50%{transform:rotate(1.3deg) translateY(-4px);}
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:0;transform:scale(.4) rotate(0deg);}
+    8%{opacity:1;transform:scale(1.15) rotate(15deg);}
+    18%{opacity:.25;transform:scale(.8) rotate(25deg);}
+    28%{opacity:.95;transform:scale(1) rotate(35deg);}
+    52%{opacity:0;transform:scale(.4) rotate(60deg);}
+  }
+  @keyframes beat{
+    0%,100%{opacity:.35;}
+    50%{opacity:1;}
+  }
+  @keyframes drift{
+    0%{opacity:0;transform:translate3d(0,0,0) rotate(-8deg) scale(.9);}
+    12%{opacity:var(--peak,.85);}
+    50%{transform:translate3d(var(--dx,26px),calc(var(--dy,-40px)),0) rotate(9deg) scale(1.06);}
+    88%{opacity:var(--peak,.85);}
+    100%{opacity:0;transform:translate3d(0,0,0) rotate(-8deg) scale(.9);}
+  }
+  @keyframes rise{
+    0%{opacity:0;transform:translate3d(0,0,0) scale(.5) rotate(-6deg);}
+    9%{opacity:var(--peak,.9);}
+    45%{transform:translate3d(var(--dx,24px),-46svh,0) scale(1) rotate(8deg);}
+    80%{opacity:.35;}
+    100%{opacity:0;transform:translate3d(calc(var(--dx,24px) * -.4),-104svh,0) scale(1.15) rotate(-5deg);}
+  }
+  @keyframes flare{
+    0%,100%{opacity:0;transform:scale(.7);}
+    16%{opacity:.55;transform:scale(1);}
+    34%{opacity:.16;transform:scale(1.08);}
+    50%{opacity:.5;transform:scale(1.16);}
+    72%{opacity:0;transform:scale(1.3);}
+  }
+  @keyframes bokeh{
+    0%{opacity:0;transform:translate3d(0,0,0) scale(.85);}
+    12%{opacity:.7;}
+    88%{opacity:.55;}
+    100%{opacity:0;transform:translate3d(var(--dx,120px),var(--dy,-90px),0) scale(1.2);}
+  }
+  @keyframes petalfall{
+    0%{opacity:0;transform:translate3d(0,-30px,0) rotate(0deg);}
+    10%{opacity:.95;}
+    50%{transform:translate3d(var(--dx,-40px),42svh,0) rotate(240deg);}
+    90%{opacity:.55;}
+    100%{opacity:0;transform:translate3d(calc(var(--dx,-40px) * 1.7),92svh,0) rotate(520deg);}
+  }
+  @keyframes flutter{
+    0%,100%{transform:rotateY(0deg);}
+    50%{transform:rotateY(68deg);}
+  }
+  @keyframes flypath{
+    0%{transform:translate3d(0,0,0);}
+    25%{transform:translate3d(22px,-16px,0);}
+    50%{transform:translate3d(46px,4px,0);}
+    75%{transform:translate3d(20px,20px,0);}
+    100%{transform:translate3d(0,0,0);}
+  }
+  @keyframes nudge{0%,100%{transform:translateY(0);opacity:.45;}50%{transform:translateY(7px);opacity:1;}}
+
+  .bfly{position:absolute;z-index:5;animation:flypath var(--dur,16s) ease-in-out infinite var(--del,0s);}
+  .bfly svg{width:100%;height:auto;display:block;}
+  .bfly .wing{transform-origin:50% 50%;animation:flutter var(--fd,.6s) ease-in-out infinite;}
+
+  /* ============================================================
+     SECTIONS
+     ============================================================ */
+  .countdown{background:var(--section);padding:60px 28px 66px;text-align:center;}
+  .clock{display:flex;justify-content:center;gap:12px;}
+  .clock .unit{display:flex;flex-direction:column;gap:6px;min-width:56px;}
+  .clock .num{font-family:'Cormorant Garamond',serif;font-size:42px;font-weight:500;color:var(--deep);line-height:1;}
+  .clock .lab{letter-spacing:.2em;font-size:10px;text-transform:uppercase;color:var(--sub);}
+  .clock .sep{font-family:'Cormorant Garamond',serif;font-size:38px;color:var(--primary);line-height:1.1;}
+
+  .story{background:var(--page);padding:64px 28px;text-align:center;}
+  .story .frame-ph{
+    width:222px;height:284px;margin:0 auto 26px;overflow:hidden;
+    border-radius:111px 111px 111px 111px / 140px 140px 140px 140px;
+    border:1px solid var(--accent);outline:1px solid var(--line);outline-offset:5px;
+    box-shadow:0 20px 50px rgba(107,68,83,.15);
+  }
+  .story p{font-weight:300;font-size:15px;line-height:1.85;color:var(--sub);max-width:300px;margin:0 auto;}
+  .story .quote{font-family:'Great Vibes',cursive;font-size:26px;color:var(--deep);margin-top:26px;}
+
+  .gallery{background:var(--section);padding:60px 24px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:100px;gap:10px;}
+  .grid .ph{border-radius:12px;overflow:hidden;border:1px solid var(--line);}
+  .tall{grid-row:span 2;}
+
+  .schedule{background:var(--page);padding:64px 30px;}
+  .row{display:flex;gap:18px;}
+  .row .time{width:74px;text-align:right;font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--deep);padding-top:2px;}
+  .row .body{flex:1;border-left:1px solid var(--line);padding:0 0 30px 20px;position:relative;}
+  .row:last-child .body{border-left:0;padding-bottom:0;}
+  .row .dot{position:absolute;left:-7px;top:6px;width:13px;height:13px;}
+  .row .dot svg{width:100%;height:100%;display:block;}
+  .row .t{font-family:'Cormorant Garamond',serif;font-size:23px;color:var(--ink);margin-bottom:3px;}
+  .row .d{font-weight:300;font-size:13px;color:var(--sub);}
+
+  .venue{background:var(--section);padding:60px 28px;text-align:center;}
+  .venue .addr{font-weight:300;font-size:14px;color:var(--sub);line-height:1.7;margin-bottom:22px;}
+  .venue .map{width:100%;height:210px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 44px rgba(107,68,83,.13);}
+  .btn{display:inline-block;margin-top:24px;letter-spacing:.16em;font-size:11px;text-transform:uppercase;color:var(--deep);border:1px solid var(--accent);border-radius:100px;padding:12px 26px;text-decoration:none;}
+
+  .dress{background:var(--page);padding:62px 28px;text-align:center;}
+  .dress p{font-weight:300;font-size:15px;line-height:1.8;color:var(--sub);max-width:290px;margin:0 auto 28px;}
+  .swatches{display:flex;justify-content:center;gap:14px;}
+  .swatches i{width:42px;height:42px;border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.10);display:block;}
+
+  .footer{
+    position:relative;background:linear-gradient(165deg,#e58ead,#d76d92 55%,#e58ead);
+    padding:74px 28px 60px;text-align:center;overflow:hidden;
+    border-top:3px double var(--blush);
+  }
+  .footer .inner{position:relative;z-index:2;}
+  .footer .kick{letter-spacing:.34em;font-size:11px;text-transform:uppercase;color:var(--ondark);opacity:.9;margin-bottom:18px;}
+  .footer .big{font-family:'Cormorant Garamond',serif;font-size:30px;line-height:1.35;color:var(--ondark);margin-bottom:22px;}
+  .footer .names{font-family:'Great Vibes',cursive;font-size:46px;line-height:1.2;color:var(--ondark);}
+  .footer .rule{width:56px;height:1px;background:var(--ondark);opacity:.5;margin:24px auto;}
+  .footer .date{letter-spacing:.28em;font-size:11px;text-transform:uppercase;color:var(--ondark);opacity:.88;margin-bottom:26px;}
+  .footer .rsvp{display:inline-block;letter-spacing:.16em;font-size:11px;text-transform:uppercase;color:var(--deep);background:var(--ondark);border-radius:100px;padding:13px 30px;text-decoration:none;}
+  .footer .tag{font-size:11px;color:var(--ondark);opacity:.75;margin-top:24px;letter-spacing:.1em;}
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease;}
+  .reveal.in{opacity:1;transform:none;}
+
+  /* ---- Motion gate: everything frozen until the first touch ---- */
+  .invite:not(.started) *{animation-play-state:paused !important;}
+  .invite:not(.started) .fx{opacity:0;}
+  .fx{transition:opacity 1.4s ease;}
+  .taphint{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;letter-spacing:.28em;font-size:11px;text-transform:uppercase;color:var(--ink);background:rgba(255,250,252,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid rgba(233,143,176,.5);border-radius:100px;padding:12px 24px;cursor:pointer;transition:opacity .7s ease,transform .7s ease;}
+  .taphint::before,.taphint::after{content:"";width:14px;height:1px;background:var(--accent);opacity:.9;}
+  .taphint.gone{opacity:0;transform:translateX(-50%) translateY(12px);pointer-events:none;}
+  .invite:not(.started) .scrollhint{opacity:0;}
+
+  @media (prefers-reduced-motion: reduce){
+    .fx{display:none;}
+    *{animation:none !important;transition:none !important;}
+    .reveal{opacity:1;transform:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- shared gradients + symbols used by the FX layer and the illustration -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gGloss" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#ffc2da"/>
+      <stop offset="45%" stop-color="#f889b3"/>
+      <stop offset="100%" stop-color="#e35d90"/>
+    </linearGradient>
+    <radialGradient id="gRose" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#fcc9db"/>
+      <stop offset="58%" stop-color="#ef94b3"/>
+      <stop offset="100%" stop-color="#d76a92"/>
+    </radialGradient>
+    <radialGradient id="gRoseW" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#fff4f8"/>
+      <stop offset="62%" stop-color="#fbd9e4"/>
+      <stop offset="100%" stop-color="#f0aec6"/>
+    </radialGradient>
+    <linearGradient id="gHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6bcd0"/>
+      <stop offset="100%" stop-color="#fadfe8"/>
+    </linearGradient>
+
+    <!-- heart -->
+    <path id="symHeart" d="M12 21.6C11.2 21.6 3 16.1 3 9.9 3 6.6 5.5 4.2 8.6 4.2c1.9 0 3.1 1 3.4 1.9.3-.9 1.5-1.9 3.4-1.9 3.1 0 5.6 2.4 5.6 5.7 0 6.2-8.2 11.7-9 11.7z"/>
+    <!-- four-point sparkle -->
+    <path id="symStar" d="M12 0c.7 6.6 4.7 10.6 12 12-7.3 1.4-11.3 5.4-12 12-.7-6.6-4.7-10.6-12-12C7.3 10.6 11.3 6.6 12 0z"/>
+    <!-- one cherry-blossom petal, tip up, notched -->
+    <path id="symPetal" d="M0 0C-7.4-3.6-10.6-11.8-6.6-17.6c2.6-3.8 5-2.6 6.6.6 1.6-3.2 4-4.4 6.6-.6C16.6-11.8 13.4-3.6 0 0z"/>
+    <!-- a whole 5-petal blossom (petal fill inherits from the <use>) -->
+    <g id="symBlossom">
+      <use href="#symPetal"/>
+      <use href="#symPetal" transform="rotate(72)"/>
+      <use href="#symPetal" transform="rotate(144)"/>
+      <use href="#symPetal" transform="rotate(216)"/>
+      <use href="#symPetal" transform="rotate(288)"/>
+      <g stroke="#e8799f" stroke-width=".8" stroke-linecap="round" opacity=".85">
+        <path d="M0 0 -1-6"/><path d="M0 0 4-4.6"/><path d="M0 0 5.6 1"/>
+        <path d="M0 0 -5-3"/><path d="M0 0 -4.4 3"/><path d="M0 0 1.4 5.6"/>
+      </g>
+      <circle r="2" fill="#fff6f9"/>
+    </g>
+    <!-- a garden rose -->
+    <g id="symRose">
+      <circle r="17" fill="url(#gRose)"/>
+      <path d="M-15-3C-13-12-5-17 4-15" fill="none" stroke="#fbd2e0" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+      <path d="M-9 3C-10-4-5-9 1-8 7-7 9 0 5 4 1 8-4 6-4 2-4-1-2-3 1-2"
+            fill="none" stroke="#dd7fa0" stroke-width="1.9" stroke-linecap="round" opacity=".9"/>
+      <path d="M11 8C7 13 0 15-5 13" fill="none" stroke="#e491ae" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <!-- a leaf -->
+    <path id="symLeaf" d="M0 0C8-8 22-9 29 0 22 9 8 8 0 0z"/>
+  </defs>
+</svg>
+
+<div class="invite">
+
+  <!-- ============ ROMANTIC FX PANE (filled by script) ============ -->
+  <div class="fx" id="fx" aria-hidden="true"></div>
+
+  <!-- ============ HERO — the illustrated blossom scene ============ -->
+  <section class="hero">
+    <div class="swirl"></div>
+    <div class="grain"></div>
+    <div class="frame"></div>
+
+    <!-- ruyi cloud curls, left/right edges -->
+    <div class="lyr l-curl-a">
+      <svg viewBox="0 0 200 60" fill="none" stroke="#ef5f8a" stroke-width="2.6" stroke-linecap="round">
+        <path d="M0 6H128c17 0 24 9 18 17-5 8-19 6-18-4"/>
+        <path d="M0 24H112c22 0 31 11 24 20-7 9-21 6-20-4"/>
+        <path d="M0 42H96"/>
+      </svg>
+    </div>
+    <div class="lyr l-curl-b">
+      <svg viewBox="0 0 200 60" fill="none" stroke="#ef5f8a" stroke-width="2.6" stroke-linecap="round">
+        <path d="M0 6H128c17 0 24 9 18 17-5 8-19 6-18-4"/>
+        <path d="M0 24H112c22 0 31 11 24 20-7 9-21 6-20-4"/>
+        <path d="M0 42H96"/>
+      </svg>
+    </div>
+    <div class="lyr l-curl-c">
+      <svg viewBox="0 0 200 60" fill="none" stroke="#ef5f8a" stroke-width="2.6" stroke-linecap="round">
+        <path d="M0 6H128c17 0 24 9 18 17-5 8-19 6-18-4"/>
+        <path d="M0 24H112c22 0 31 11 24 20-7 9-21 6-20-4"/>
+        <path d="M0 42H96"/>
+      </svg>
+    </div>
+
+    <!-- rolling pink hills -->
+    <div class="lyr l-hills">
+      <svg viewBox="0 0 400 130" preserveAspectRatio="none">
+        <path d="M0 130V88c34-6 58-26 92-30 33-4 52 14 84 12 30-2 46-22 76-20 32 2 52 24 84 26 26 2 46-6 64-12v46z" fill="#fbdde8"/>
+        <path d="M0 130V104c30-2 52-16 82-18 30-2 50 12 80 10 28-2 44-16 72-14 30 2 50 18 80 20 24 2 46-4 86-12v40z" fill="#f8cbdd"/>
+        <path d="M0 130v-12c40-4 70-12 104-12 34 0 56 10 88 10s52-12 84-10 56 12 124 14v10z" fill="#f4b7ce"/>
+      </svg>
+    </div>
+
+    <!-- the couple -->
+    <div class="lyr l-couple">
+      <svg viewBox="0 0 620 480">
+        <!-- soft ground shadows -->
+        <ellipse cx="176" cy="452" rx="118" ry="12" fill="#e79ab9" opacity=".22"/>
+        <ellipse cx="470" cy="452" rx="40" ry="8" fill="#e79ab9" opacity=".2"/>
+
+        <!-- ---------- BRIDE (facing right) ---------- -->
+        <g>
+          <!-- gown -->
+          <path d="M58 446C56 366 84 284 130 244L200 244C242 296 262 372 272 446 216 460 112 460 58 446z" fill="#ffffff"/>
+          <path d="M130 244C104 288 82 358 74 442c-6-1-11-2-16-3C56 366 84 284 130 244z" fill="#f6f1f4" opacity=".9"/>
+          <!-- embroidery: dotted swirls and little roses -->
+          <g fill="none" stroke="#f2c1d3" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="0.1 6" opacity=".95">
+            <path d="M96 424c14-26 6-52 28-64"/>
+            <path d="M124 436c16-30 8-58 32-72"/>
+            <path d="M154 442c14-28 8-56 30-70"/>
+            <path d="M186 440c12-26 8-50 26-64"/>
+            <path d="M214 434c10-22 6-44 22-56"/>
+            <path d="M78 406c10-20 6-38 20-48"/>
+          </g>
+          <g fill="none" stroke="#f2c1d3" stroke-width="2" stroke-linecap="round" opacity=".95">
+            <path d="M108 396c-4-5 1-11 7-9 7 2 8 11 1 14-8 4-16-3-14-12 2-8 12-11 19-6"/>
+            <path d="M164 408c-4-5 1-11 7-9 7 2 8 11 1 14-8 4-16-3-14-12 2-8 12-11 19-6"/>
+            <path d="M216 400c-4-5 1-11 7-9 7 2 8 11 1 14-8 4-16-3-14-12 2-8 12-11 19-6"/>
+            <path d="M136 356c-4-5 1-11 7-9 7 2 8 11 1 14-8 4-16-3-14-12 2-8 12-11 19-6"/>
+            <path d="M190 348c-4-5 1-11 7-9 7 2 8 11 1 14-8 4-16-3-14-12 2-8 12-11 19-6"/>
+          </g>
+          <!-- bodice -->
+          <path d="M148 250c-3-24 1-46 14-56l34 2c2 22 2 38 6 54-18 5-36 5-54 0z" fill="#fdfbfc"/>
+          <!-- back / shoulders -->
+          <path d="M162 198c-2-16 4-26 15-28l19 2c1 14 3 22 6 30-13 3-27 2-40-4z" fill="#f4d5bd"/>
+          <!-- arm to the bouquet -->
+          <path d="M197 206c16 6 26 20 26 34" stroke="#f4d5bd" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <!-- neck + head in profile, facing right -->
+          <rect x="196" y="158" width="16" height="24" rx="7" fill="#eec8a9"/>
+          <circle cx="206" cy="147" r="21" fill="#f4d5bd"/>
+          <path d="M227 146c3 1 4 4 3 6-1 2-3 3-5 2z" fill="#f4d5bd"/>
+          <circle cx="216" cy="144" r="1.7" fill="#5a4034"/>
+          <path d="M212 137c3-1 6 0 8 2" stroke="#8a5f3e" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          <path d="M221 157c-3 2-6 2-8 1" stroke="#cf8f8b" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <circle cx="217" cy="154" r="3.4" fill="#f0a9b6" opacity=".45"/>
+          <!-- hair: swept up into a bun at the back -->
+          <path d="M185 149c-3-17 8-30 24-30 12 0 21 6 24 16-7-7-18-10-28-6-9 4-14 11-14 20-2 2-5 2-6 0z" fill="#b07f52"/>
+          <circle cx="180" cy="141" r="14.5" fill="#b07f52"/>
+          <circle cx="188" cy="128" r="9.5" fill="#bd8b5c"/>
+          <circle cx="174" cy="130" r="7.5" fill="#a7754a"/>
+          <path d="M190 121c8-5 19-4 25 3" stroke="#c8996a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <!-- bouquet -->
+          <g transform="translate(232 250)">
+            <g fill="#9dbb8a" opacity=".9">
+              <use href="#symLeaf" transform="translate(-16 6) rotate(160) scale(.62)"/>
+              <use href="#symLeaf" transform="translate(14 -12) rotate(-30) scale(.6)"/>
+              <use href="#symLeaf" transform="translate(10 16) rotate(45) scale(.55)"/>
+            </g>
+            <circle cx="-4" cy="-4" r="12" fill="#c99a68"/>
+            <circle cx="10" cy="2" r="10" fill="#f3e0c6"/>
+            <circle cx="-2" cy="12" r="9" fill="#efa7c0"/>
+            <circle cx="-16" cy="0" r="8" fill="#f6ead4"/>
+            <circle cx="6" cy="-14" r="8" fill="#e8b78c"/>
+            <circle cx="-12" cy="-14" r="6.5" fill="#f0b7cc"/>
+            <path d="M-2 18c2 10 4 16 4 22" stroke="#c8b28e" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- ---------- GROOM (facing left) ---------- -->
+        <g transform="translate(50 0)">
+          <!-- trousers -->
+          <path d="M394 448l4-152h56l-2 152h-20l-2-118h-8l-4 118z" fill="#2b2833"/>
+          <!-- shoes -->
+          <path d="M392 448h26v8c0 3-2 5-5 5h-30c-4 0-5-4-2-6z" fill="#221f29"/>
+          <path d="M426 448h26v8c0 3-2 5-5 5h-30c-4 0-5-4-2-6z" fill="#221f29"/>
+          <!-- long jacket -->
+          <path d="M392 320c-5-64 0-108 14-120l50-2c14 14 18 58 14 122-26 6-52 6-78 0z" fill="#f9e2d0"/>
+          <path d="M406 200c-14 12-19 56-14 120 6 1 11 2 17 3-6-64-3-108 11-122z" fill="#f2d5bf"/>
+          <!-- shirt + tie -->
+          <path d="M418 202l14 34 16-34c-10-4-20-4-30 0z" fill="#fdf7f0"/>
+          <path d="M428 208h9l2 20-6 8-6-8z" fill="#e0566f"/>
+          <!-- lapel edges -->
+          <path d="M416 202l14 36" stroke="#eccdb4" stroke-width="2" fill="none"/>
+          <path d="M450 200l-16 38" stroke="#eccdb4" stroke-width="2" fill="none"/>
+          <!-- back arm (in pocket) -->
+          <path d="M462 224c8 18 8 42 4 60" stroke="#f2d5bf" stroke-width="14" fill="none" stroke-linecap="round"/>
+          <!-- neck + head in profile, facing left -->
+          <rect x="418" y="172" width="16" height="24" rx="7" fill="#eec8a9"/>
+          <circle cx="426" cy="161" r="21" fill="#f4d5bd"/>
+          <path d="M405 160c-3 1-4 4-3 6 1 2 3 3 5 2z" fill="#f4d5bd"/>
+          <circle cx="416" cy="158" r="1.7" fill="#3a2f2b"/>
+          <path d="M420 151c-3-1-6 0-8 2" stroke="#2f2620" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <path d="M411 171c3 2 6 2 8 1" stroke="#c9827c" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <!-- black hair: crown cap, fuller at the back -->
+          <path d="M405 156c1-16 11-26 24-26 14 0 24 10 24 24 0 6-1 11-3 15-1-14-7-23-19-25-11-2-20 4-24 15-1 2-2 1-2-3z" fill="#1f1c26"/>
+          <path d="M429 133c11 1 18 7 21 15-7-6-15-9-25-7-8 2-13 6-16 12 1-12 9-21 20-20z" fill="#2e2a36"/>
+          <!-- front arm holding a carnation -->
+          <path d="M404 236c-14 12-22 28-20 44" stroke="#f9e2d0" stroke-width="15" fill="none" stroke-linecap="round"/>
+          <circle cx="384" cy="282" r="8.5" fill="#f4d5bd"/>
+          <path d="M382 276c-6-26-10-48-8-68" stroke="#7fae63" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M376 240c-6-4-12-4-16 0 5 4 11 5 16 0z" fill="#7fae63"/>
+          <g transform="translate(374 202)">
+            <circle r="11" fill="#ef7fa5"/>
+            <path d="M-11 0c4-5 8-8 11-8s7 3 11 8" fill="none" stroke="#fbb9cd" stroke-width="2"/>
+            <path d="M-9-6c3 4 6 6 9 6s6-2 9-6" fill="none" stroke="#d95c85" stroke-width="2"/>
+            <path d="M-8 6c3-3 5-4 8-4s5 1 8 4" fill="none" stroke="#fbb9cd" stroke-width="2"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- rose garden along the bottom edge -->
+    <div class="lyr l-roses">
+      <svg viewBox="0 0 400 150">
+        <g class="breeze" style="transform-box:fill-box;transform-origin:50% 100%">
+          <!-- foliage bed -->
+          <g fill="#9dbb8a" opacity=".85">
+            <use href="#symLeaf" transform="translate(4 96) rotate(-24) scale(1.1)"/>
+            <use href="#symLeaf" transform="translate(40 112) rotate(18)"/>
+            <use href="#symLeaf" transform="translate(84 100) rotate(-14) scale(.9)"/>
+            <use href="#symLeaf" transform="translate(300 104) rotate(12) scale(.95)"/>
+            <use href="#symLeaf" transform="translate(340 96) rotate(-20) scale(1.05)"/>
+            <use href="#symLeaf" transform="translate(372 116) rotate(24) scale(.9)"/>
+            <use href="#symLeaf" transform="translate(150 128) rotate(-8) scale(.8)" fill="#8dae7b"/>
+            <use href="#symLeaf" transform="translate(224 126) rotate(10) scale(.8)" fill="#8dae7b"/>
+          </g>
+          <!-- roses: dense at the corners, thinning toward the middle -->
+          <g>
+            <use href="#symRose" transform="translate(14 118) scale(1.25)"/>
+            <use href="#symRose" transform="translate(48 100) scale(1)"/>
+            <use href="#symRose" transform="translate(46 138) scale(1.15)"/>
+            <use href="#symRose" transform="translate(82 122) scale(.95)"/>
+            <use href="#symRose" transform="translate(110 140) scale(1.1)"/>
+            <use href="#symRose" transform="translate(78 148) scale(.85)"/>
+            <use href="#symRose" transform="translate(144 134) scale(.8)"/>
+            <use href="#symRose" transform="translate(182 144) scale(.9)"/>
+            <use href="#symRose" transform="translate(218 138) scale(.78)"/>
+            <use href="#symRose" transform="translate(256 144) scale(.88)"/>
+            <use href="#symRose" transform="translate(292 128) scale(1)"/>
+            <use href="#symRose" transform="translate(318 146) scale(1.1)"/>
+            <use href="#symRose" transform="translate(350 118) scale(1.2)"/>
+            <use href="#symRose" transform="translate(384 136) scale(1.3)"/>
+            <use href="#symRose" transform="translate(366 150) scale(.95)"/>
+          </g>
+          <!-- pale buds tucked between -->
+          <g opacity=".92">
+            <circle cx="30" cy="102" r="7" fill="url(#gRoseW)"/>
+            <circle cx="66" cy="126" r="6" fill="url(#gRoseW)"/>
+            <circle cx="126" cy="128" r="5.5" fill="url(#gRoseW)"/>
+            <circle cx="200" cy="132" r="5" fill="url(#gRoseW)"/>
+            <circle cx="276" cy="130" r="6" fill="url(#gRoseW)"/>
+            <circle cx="334" cy="106" r="7" fill="url(#gRoseW)"/>
+            <circle cx="372" cy="122" r="6" fill="url(#gRoseW)"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- cherry-blossom branch, top right -->
+    <div class="lyr l-branch">
+      <div class="breeze">
+        <svg viewBox="0 0 400 260">
+          <g stroke="#6f6b72" fill="none" stroke-linecap="round">
+            <path d="M404 18C338 26 292 54 256 90c-24 24-44 46-74 60" stroke-width="7.5"/>
+            <path d="M352 34c-4 26-14 48-32 62" stroke-width="4.5"/>
+            <path d="M300 60c-14 26-28 42-54 54" stroke-width="4"/>
+            <path d="M262 92c-12-22-26-34-48-40" stroke-width="3.6"/>
+            <path d="M226 122c-6 22-4 38 6 54" stroke-width="3.2"/>
+            <path d="M330 46c14 8 24 22 28 38" stroke-width="3"/>
+          </g>
+          <g>
+            <use href="#symBlossom" transform="translate(374 24) scale(1.5)" fill="#f8bfd0"/>
+            <use href="#symBlossom" transform="translate(340 20) rotate(24) scale(1.25)" fill="#f4a6c0"/>
+            <use href="#symBlossom" transform="translate(346 68) rotate(-40) scale(1.35)" fill="#fbd4e0"/>
+            <use href="#symBlossom" transform="translate(312 46) rotate(60) scale(1.1)" fill="#f18daf"/>
+            <use href="#symBlossom" transform="translate(300 92) rotate(-18) scale(1.4)" fill="#f8bfd0"/>
+            <use href="#symBlossom" transform="translate(268 66) rotate(36) scale(1.15)" fill="#f4a6c0"/>
+            <use href="#symBlossom" transform="translate(258 116) rotate(-52) scale(1.3)" fill="#fbd4e0"/>
+            <use href="#symBlossom" transform="translate(220 82) rotate(18) scale(1.05)" fill="#f18daf"/>
+            <use href="#symBlossom" transform="translate(214 128) rotate(-30) scale(1.2)" fill="#f8bfd0"/>
+            <use href="#symBlossom" transform="translate(232 172) rotate(44) scale(1)" fill="#f4a6c0"/>
+            <use href="#symBlossom" transform="translate(190 156) rotate(-10) scale(1.3)" fill="#fbd4e0"/>
+            <use href="#symBlossom" transform="translate(384 66) rotate(30) scale(1.1)" fill="#f18daf"/>
+            <use href="#symBlossom" transform="translate(360 104) rotate(-26) scale(.95)" fill="#f8bfd0"/>
+          </g>
+          <!-- loose petals caught mid-air -->
+          <g fill="#f4a6c0" opacity=".9">
+            <use href="#symPetal" transform="translate(168 190) rotate(140) scale(.9)"/>
+            <use href="#symPetal" transform="translate(202 214) rotate(200) scale(.75)"/>
+            <use href="#symPetal" transform="translate(284 152) rotate(60) scale(.8)"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- cherry-blossom spray, left edge -->
+    <div class="lyr l-bloom-l">
+      <div class="breeze">
+        <svg viewBox="0 0 260 220">
+          <g stroke="#7a5a4a" fill="none" stroke-linecap="round">
+            <path d="M-8 44C24 52 52 72 76 100c18 22 34 44 60 56" stroke-width="6"/>
+            <path d="M40 62c4 24 2 44-8 62" stroke-width="3.6"/>
+            <path d="M84 108c16-14 32-20 52-20" stroke-width="3.4"/>
+            <path d="M110 140c-4 22-16 36-34 44" stroke-width="3"/>
+          </g>
+          <g fill="#9dbb8a" opacity=".9">
+            <use href="#symLeaf" transform="translate(20 40) rotate(-30) scale(.7)"/>
+            <use href="#symLeaf" transform="translate(64 86) rotate(20) scale(.6)"/>
+            <use href="#symLeaf" transform="translate(118 128) rotate(-16) scale(.65)"/>
+          </g>
+          <g>
+            <use href="#symBlossom" transform="translate(18 62) scale(1.5)" fill="#fbd4e0"/>
+            <use href="#symBlossom" transform="translate(52 44) rotate(30) scale(1.2)" fill="#f4a6c0"/>
+            <use href="#symBlossom" transform="translate(34 108) rotate(-24) scale(1.45)" fill="#f8bfd0"/>
+            <use href="#symBlossom" transform="translate(76 96) rotate(52) scale(1.15)" fill="#f18daf"/>
+            <use href="#symBlossom" transform="translate(96 134) rotate(-12) scale(1.35)" fill="#fbd4e0"/>
+            <use href="#symBlossom" transform="translate(134 96) rotate(40) scale(1.1)" fill="#f4a6c0"/>
+            <use href="#symBlossom" transform="translate(140 156) rotate(-38) scale(1.25)" fill="#f8bfd0"/>
+            <use href="#symBlossom" transform="translate(78 176) rotate(16) scale(1.05)" fill="#f18daf"/>
+            <use href="#symBlossom" transform="translate(4 132) rotate(64) scale(1.15)" fill="#f4a6c0"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- blossom sprig, bottom right, above the roses -->
+    <div class="lyr l-bloom-br">
+      <div class="breeze">
+        <svg viewBox="0 0 200 180">
+          <g stroke="#7a5a4a" fill="none" stroke-linecap="round">
+            <path d="M208 172C176 158 148 136 128 108 114 88 100 70 78 60" stroke-width="5.5"/>
+            <path d="M150 132c-20-4-36-14-46-30" stroke-width="3.2"/>
+            <path d="M116 88c14-10 20-24 20-40" stroke-width="3"/>
+          </g>
+          <g fill="#9dbb8a" opacity=".9">
+            <use href="#symLeaf" transform="translate(146 140) rotate(160) scale(.6)"/>
+            <use href="#symLeaf" transform="translate(110 92) rotate(-140) scale(.55)"/>
+          </g>
+          <g>
+            <use href="#symBlossom" transform="translate(70 54) scale(1.4)" fill="#f8bfd0"/>
+            <use href="#symBlossom" transform="translate(104 40) rotate(30) scale(1.1)" fill="#f4a6c0"/>
+            <use href="#symBlossom" transform="translate(102 84) rotate(-30) scale(1.25)" fill="#fbd4e0"/>
+            <use href="#symBlossom" transform="translate(140 70) rotate(50) scale(1)" fill="#f18daf"/>
+            <use href="#symBlossom" transform="translate(140 122) rotate(-16) scale(1.2)" fill="#f8bfd0"/>
+            <use href="#symBlossom" transform="translate(176 148) rotate(24) scale(1.05)" fill="#f4a6c0"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- the invitation copy — where the original had its lettering -->
+    <div class="hero-copy">
+      <div class="mono">
+        <svg viewBox="0 0 80 46" aria-hidden="true">
+          <path d="M8 30h64" stroke="#f2a8c4" stroke-width="1.2"/>
+          <g transform="translate(40 18)">
+            <use href="#symHeart" transform="translate(-12 -12)" fill="url(#gGloss)"/>
+          </g>
+          <g fill="#f2a8c4">
+            <circle cx="16" cy="30" r="2.4"/><circle cx="64" cy="30" r="2.4"/>
+          </g>
+          <text x="40" y="43" text-anchor="middle" font-family="Jost, sans-serif" font-size="8"
+                letter-spacing="3" fill="#c56b8c">LOVE</text>
+        </svg>
+      </div>
+
+      <div class="bless km">ក្រុមគ្រួសារយើងខ្ញុំ មានកិត្តិយសសូមគោរពអញ្ជើញ<br>លោក លោកស្រី អ្នកនាងកញ្ញា<br>ចូលរួមជាភ្ញៀវកិត្តិយស</div>
+
+      <div class="kicker">Together with their families</div>
+      <div class="n">Sovatha</div>
+      <div class="amp">
+        <i></i>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#symHeart" fill="url(#gGloss)"/></svg>
+        <i></i>
+      </div>
+      <div class="n">Yousa</div>
+      <div class="rule"></div>
+      <div class="date">23 &middot; 11 &middot; 2026</div>
+      <div class="place">Pursat, Cambodia</div>
+    </div>
+
+    <!-- glitter clinging to the couple and the flowers (filled by script) -->
+    <div class="glitter" id="glitter"></div>
+
+    <div class="taphint" id="taphint">Tap to begin</div>
+    <div class="scrollhint"><div class="lbl">Scroll</div><div class="bar"></div></div>
+  </section>
+
+  <!-- ============ COUNTDOWN ============ -->
+  <section class="countdown">
+    <div class="reveal">
+      <div class="eyebrow">The wait begins</div>
+      <h2>Counting down<br>to the blessed day</h2>
+      <div class="clock">
+        <div class="unit"><div class="num" id="cd-d">--</div><div class="lab">Days</div></div>
+        <div class="sep">:</div>
+        <div class="unit"><div class="num" id="cd-h">--</div><div class="lab">Hours</div></div>
+        <div class="sep">:</div>
+        <div class="unit"><div class="num" id="cd-m">--</div><div class="lab">Mins</div></div>
+        <div class="sep">:</div>
+        <div class="unit"><div class="num" id="cd-s">--</div><div class="lab">Secs</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STORY ============ -->
+  <section class="story">
+    <div class="reveal">
+      <div class="eyebrow">Our story</div>
+      <h2>Under the same<br>blossoming sky</h2>
+      <div class="frame-ph"><div class="ph" style="width:100%;height:100%"><span>your photo</span></div></div>
+      <p>It started with a glance across a crowded room and a spring breeze full of petals. Season after season we kept choosing each other &mdash; and now, with our families beside us, we&rsquo;re ready to choose forever.</p>
+      <div class="quote">You are my every spring.</div>
+    </div>
+  </section>
+
+  <!-- ============ GALLERY ============ -->
+  <section class="gallery">
+    <div class="reveal" style="text-align:center;margin-bottom:26px">
+      <div class="eyebrow">Moments</div>
+      <h2 style="margin:0">A few of our<br>favorite frames</h2>
+    </div>
+    <div class="reveal grid">
+      <div class="ph tall"><span>photo</span></div>
+      <div class="ph"><span>photo</span></div>
+      <div class="ph"><span>photo</span></div>
+      <div class="ph"><span>photo</span></div>
+      <div class="ph tall"><span>photo</span></div>
+      <div class="ph"><span>photo</span></div>
+    </div>
+  </section>
+
+  <!-- ============ SCHEDULE ============ -->
+  <section class="schedule">
+    <div class="reveal" style="text-align:center;margin-bottom:34px">
+      <div class="eyebrow">The day</div>
+      <h2 style="margin:0">Order of the day</h2>
+    </div>
+    <div class="reveal">
+      <div class="row"><div class="time">7:00 AM</div><div class="body"><div class="dot"><svg viewBox="0 0 24 24"><use href="#symHeart" fill="url(#gGloss)"/></svg></div><div class="t">Monks&rsquo; Blessing</div><div class="d">Sot Mun &middot; morning prayers &amp; blessing</div></div></div>
+      <div class="row"><div class="time">9:00 AM</div><div class="body"><div class="dot"><svg viewBox="0 0 24 24"><use href="#symHeart" fill="url(#gGloss)"/></svg></div><div class="t">Hair Cutting Ceremony</div><div class="d">Gaat Sah &middot; a fresh start for the couple</div></div></div>
+      <div class="row"><div class="time">10:30 AM</div><div class="body"><div class="dot"><svg viewBox="0 0 24 24"><use href="#symHeart" fill="url(#gGloss)"/></svg></div><div class="t">Knot-Tying Ceremony</div><div class="d">Sompeas Ptem &middot; blessings from family &amp; elders</div></div></div>
+      <div class="row"><div class="time">6:00 PM</div><div class="body"><div class="dot"><svg viewBox="0 0 24 24"><use href="#symHeart" fill="url(#gGloss)"/></svg></div><div class="t">Reception &amp; Dinner</div><div class="d">Grand hall &middot; toasts, feasting &amp; dancing</div></div></div>
+    </div>
+  </section>
+
+  <!-- ============ VENUE ============ -->
+  <section class="venue">
+    <div class="reveal">
+      <div class="eyebrow">Where</div>
+      <h2 style="margin:0 0 6px">Sakura Garden Hall</h2>
+      <div class="addr">Street 123<br>Pursat, Cambodia</div>
+      <div class="map"><div class="ph" style="width:100%;height:100%"><span>map / venue photo</span></div></div>
+      <a class="btn" href="#">Get directions</a>
+    </div>
+  </section>
+
+  <!-- ============ DRESS ============ -->
+  <section class="dress">
+    <div class="reveal">
+      <div class="eyebrow">Attire</div>
+      <h2 style="margin:0 0 16px">Blossom formal</h2>
+      <p>We&rsquo;d love to see you in soft petal tones &mdash; blush, rose, ivory, dusty pink and cream.</p>
+      <div class="swatches">
+        <i style="background:var(--rose)"></i>
+        <i style="background:var(--accent)"></i>
+        <i style="background:var(--blush)"></i>
+        <i style="background:#f6e3d3"></i>
+        <i style="background:#fff8fb;border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.06)"></i>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <section class="footer">
+    <div class="reveal inner">
+      <div class="kick">With all our love</div>
+      <div class="big">We can&rsquo;t wait to<br>celebrate with you</div>
+      <div class="names">Sovatha &amp; Yousa</div>
+      <div class="rule"></div>
+      <div class="date">23 &middot; 11 &middot; 2026</div>
+      <a class="rsvp" href="#">RSVP by 1 October</a>
+      <div class="tag">#SovathaMeetsYousa</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var invite = document.querySelector('.invite');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- countdown ---------- */
+  var target = new Date((window.INVITE && window.INVITE.dateISO) || '2026-11-23T15:00:00').getTime();
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function render(){
+    var diff = Math.max(0, target - Date.now());
+    var d = Math.floor(diff/86400000); diff -= d*86400000;
+    var h = Math.floor(diff/3600000);  diff -= h*3600000;
+    var m = Math.floor(diff/60000);    diff -= m*60000;
+    var s = Math.floor(diff/1000);
+    document.getElementById('cd-d').textContent = d;
+    document.getElementById('cd-h').textContent = pad(h);
+    document.getElementById('cd-m').textContent = pad(m);
+    document.getElementById('cd-s').textContent = pad(s);
+  }
+  render();
+
+  /* ---------- romantic FX ---------- */
+  var R = function(a,b){ return a + Math.random()*(b-a); };
+  var pick = function(arr){ return arr[Math.floor(Math.random()*arr.length)]; };
+  /* Larger elements hug the left and right margins so the middle of the card —
+     where the names and details live — stays clear. */
+  var edge = function(){ return Math.random() < .5 ? R(-4,26) : R(70,96); };
+  var HEART_SVG = '<svg viewBox="0 0 24 24"><use class="hp" href="#symHeart"/>' +
+                  '<ellipse class="hl" cx="8.6" cy="9" rx="2.4" ry="3.4" fill="#fff" opacity=".55" transform="rotate(-28 8.6 9)"/></svg>';
+  var STAR_SVG  = '<svg viewBox="0 0 24 24"><use class="halo" href="#symStar"/>' +
+                  '<use class="core" href="#symStar" transform="translate(12 12) scale(.46) translate(-12 -12)"/></svg>';
+  var PETAL_SVG = '<svg viewBox="-14 -20 28 24"><use href="#symPetal" fill="#f6b3ca"/></svg>';
+
+  function el(cls, css, html){
+    var n = document.createElement('div');
+    n.className = cls;
+    n.setAttribute('style', css);
+    if (html) n.innerHTML = html;
+    return n;
+  }
+
+  function buildFx(){
+    var fx = document.getElementById('fx');
+    var frag = document.createDocumentFragment();
+    var i;
+
+    /* soft pink bokeh drifting slowly across */
+    for (i = 0; i < 5; i++){
+      frag.appendChild(el('bokeh',
+        'left:' + edge() + '%;top:' + R(4,88) + '%;' +
+        '--s:' + R(70,170) + 'px;--dx:' + R(-140,160) + 'px;--dy:' + R(-160,60) + 'px;' +
+        '--dur:' + R(24,40) + 's;--del:-' + R(0,30) + 's;' +
+        '--c:' + pick(['rgba(248,164,198,.5)','rgba(255,196,220,.45)','rgba(240,140,182,.4)','rgba(255,222,235,.55)']) + ';'));
+    }
+
+    /* heart-shaped light flares fading in and out */
+    for (i = 0; i < 3; i++){
+      frag.appendChild(el('flare',
+        'left:' + edge() + '%;top:' + R(8,78) + '%;' +
+        '--s:' + R(110,210) + 'px;--dur:' + R(14,22) + 's;--del:-' + R(0,18) + 's;' +
+        '--c:' + pick(['#ffb3d0','#ff9dc4','#ffd0e2']) + ';', HEART_SVG));
+    }
+
+    /* drifting hearts — a mix of soft translucent and glossy */
+    for (i = 0; i < 11; i++){
+      var glossy = Math.random() < 0.42;
+      frag.appendChild(el('heart drift ' + (glossy ? 'glossy' : 'soft') + (Math.random() < .55 ? ' blink' : ''),
+        'left:' + edge() + '%;top:' + R(6,86) + '%;' +
+        '--s:' + (glossy ? R(11,22) : R(16,38)) + 'px;' +
+        '--dx:' + R(-34,34) + 'px;--dy:' + R(-56,-18) + 'px;' +
+        '--peak:' + (glossy ? R(.7,.95) : R(.5,.8)) + ';' +
+        '--dur:' + R(15,26) + 's;--bd:' + R(2.4,4.4) + 's;--del:-' + R(0,20) + 's;' +
+        '--c:' + pick(['#f7a8c8','#ffc2da','#f288b3']) + ';', HEART_SVG));
+    }
+
+    /* hearts rising from the bottom and dissolving into the background */
+    for (i = 0; i < 7; i++){
+      var g2 = Math.random() < 0.5;
+      frag.appendChild(el('heart rise ' + (g2 ? 'glossy' : 'soft') + (Math.random() < .5 ? ' blink' : ''),
+        'left:' + edge() + '%;bottom:-8%;' +
+        '--s:' + (g2 ? R(10,20) : R(15,32)) + 'px;' +
+        '--dx:' + R(-46,46) + 'px;--peak:' + R(.55,.9) + ';' +
+        '--dur:' + R(18,32) + 's;--bd:' + R(2.6,4.6) + 's;--del:-' + R(0,30) + 's;' +
+        '--c:' + pick(['#f7a8c8','#ffc2da','#f6bfd6']) + ';', HEART_SVG));
+    }
+
+    /* sparkles twinkling across the whole page */
+    for (i = 0; i < 26; i++){
+      frag.appendChild(el('sparkle',
+        'left:' + R(2,96) + '%;top:' + R(2,96) + '%;' +
+        '--s:' + R(5,14) + 'px;--dur:' + R(3.2,7) + 's;--del:-' + R(0,7) + 's;' +
+        '--c:' + pick(['#f7a8c8','#ffd6e6','#f8c8dc','#ffe9a8']) + ';', STAR_SVG));
+    }
+
+    fx.appendChild(frag);
+  }
+
+  /* glitter + falling petals inside the hero, around the couple and flowers */
+  function buildHeroFx(){
+    var g = document.getElementById('glitter');
+    var frag = document.createDocumentFragment();
+    var i;
+
+    /* clusters: around the couple, and around each floral corner */
+    var zones = [
+      { x:[18,80], y:[62,86], n:22 },   /* the couple */
+      { x:[54,100], y:[0,24],  n:14 },  /* top-right branch */
+      { x:[0,34],  y:[32,58], n:12 },   /* left spray */
+      { x:[0,100], y:[84,100], n:16 },  /* rose bed */
+      { x:[66,100], y:[70,90], n:8 }    /* bottom-right sprig */
+    ];
+    zones.forEach(function(z){
+      for (i = 0; i < z.n; i++){
+        frag.appendChild(el('glit',
+          'left:' + R(z.x[0], z.x[1]) + '%;top:' + R(z.y[0], z.y[1]) + '%;' +
+          '--s:' + R(2.5,5.5) + 'px;--dur:' + R(2.2,5.2) + 's;--del:-' + R(0,5) + 's;' +
+          '--c:' + pick(['#f9b9d1','#ffe6b8','#ffffff','#f7d3e2']) + ';'));
+      }
+    });
+
+    /* petals drifting down from the blossom branches */
+    for (i = 0; i < 9; i++){
+      frag.appendChild(el('petal',
+        'left:' + R(6,94) + '%;top:' + R(-4,26) + '%;' +
+        '--s:' + R(9,16) + 'px;--dx:' + R(-70,50) + 'px;' +
+        '--dur:' + R(14,26) + 's;--del:-' + R(0,24) + 's;', PETAL_SVG));
+    }
+
+    /* two butterflies on lazy loops */
+    var BFLY = function(c1, c2){
+      return '<svg viewBox="0 0 60 46">' +
+        '<g class="wing" style="--fd:' + R(.5,.85).toFixed(2) + 's">' +
+          '<path d="M29 24C22 8 6 2 2 12c-4 10 10 18 27 12z" fill="' + c1 + '"/>' +
+          '<path d="M29 24c-6 12-18 20-24 12-5-8 8-14 24-12z" fill="' + c2 + '"/>' +
+        '</g>' +
+        '<g class="wing" style="--fd:' + R(.5,.85).toFixed(2) + 's">' +
+          '<path d="M31 24C38 8 54 2 58 12c4 10-10 18-27 12z" fill="' + c1 + '"/>' +
+          '<path d="M31 24c6 12 18 20 24 12 5-8-8-14-24-12z" fill="' + c2 + '"/>' +
+        '</g>' +
+        '<ellipse cx="30" cy="24" rx="2" ry="8" fill="#c9738f"/>' +
+        '<path d="M30 17c-2-5-5-7-8-8M30 17c2-5 5-7 8-8" stroke="#c9738f" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+      '</svg>';
+    };
+    frag.appendChild(el('bfly',
+      'left:62%;top:22%;width:10%;--dur:' + R(14,20) + 's;--del:-2s;', BFLY('#ef82a8','#f9b6cd')));
+    frag.appendChild(el('bfly',
+      'left:19%;top:45%;width:8%;--dur:' + R(16,24) + 's;--del:-8s;', BFLY('#f39ab9','#fcd3e0')));
+
+    g.appendChild(frag);
+  }
+
+  /* ---------- parallax: scroll + pointer / tilt ---------- */
+  function parallax(){
+    var hero = document.querySelector('.hero');
+    var px = 0, py = 0, sy = 0, raf = 0;
+    function apply(){
+      raf = 0;
+      hero.style.setProperty('--tx', px.toFixed(2) + 'px');
+      hero.style.setProperty('--ty', (py + sy).toFixed(2) + 'px');
+    }
+    function schedule(){ if (!raf) raf = requestAnimationFrame(apply); }
+
+    window.addEventListener('scroll', function(){
+      var t = Math.min(window.scrollY, window.innerHeight);
+      sy = -t * 0.055;
+      schedule();
+    }, { passive:true });
+
+    window.addEventListener('pointermove', function(e){
+      var r = hero.getBoundingClientRect();
+      px = ((e.clientX - r.left) / r.width  - .5) * 14;
+      py = ((e.clientY - r.top)  / r.height - .5) * 10;
+      schedule();
+    }, { passive:true });
+
+    window.addEventListener('deviceorientation', function(e){
+      if (e.gamma == null) return;
+      px = Math.max(-1, Math.min(1, e.gamma / 30)) * 12;
+      py = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 30)) * 8;
+      schedule();
+    });
+  }
+
+  /* ---------- motion gate ---------- */
+  var started = false;
+  function start(){
+    if (started) return; started = true;
+    invite.classList.add('started');
+    var hint = document.getElementById('taphint'); if (hint) hint.classList.add('gone');
+    setInterval(render, 1000);
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold:0.14 });
+    document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+  }
+
+  if (!reduce){ buildFx(); buildHeroFx(); parallax(); }
+  ['touchstart','pointerdown','click','keydown','wheel'].forEach(function(ev){
+    window.addEventListener(ev, start, { passive:true });
+  });
+  if (reduce) start();
+})();
+</script>
+
+<style>
+  /* Weditation maker's mark. Sits outside the invitation card, in its own
+     brand colours, so it reads as the platform's signature rather than part
+     of the couple's design — and looks identical on every template. */
+  .wd-credit{background:#15161a;padding:30px 22px 32px;text-align:center;}
+  .wd-credit a{
+    display:inline-flex;flex-direction:column;align-items:center;gap:7px;
+    text-decoration:none;color:#e7e3da;
+    font-family:'Jost','Noto Sans Khmer',system-ui,sans-serif;
+  }
+  .wd-credit .wd-kicker{
+    letter-spacing:.28em;font-size:9.5px;text-transform:uppercase;color:#8d8778;
+  }
+  .wd-credit .wd-mark{
+    font-family:'Cormorant Garamond',Georgia,serif;font-size:27px;line-height:1;
+    color:#e0c58f;letter-spacing:.01em;
+  }
+  .wd-credit .wd-tag{font-size:12px;line-height:1.7;color:#a7a294;max-width:290px;}
+  .wd-credit .wd-cta{
+    margin-top:7px;padding:9px 20px;border:1px solid rgba(224,197,143,.5);
+    border-radius:100px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:#e0c58f;transition:background .2s ease,border-color .2s ease;
+  }
+  .wd-credit a:hover .wd-cta{background:rgba(224,197,143,.12);border-color:rgba(224,197,143,.85);}
+  .wd-credit .wd-legal{
+    margin:16px 0 0;font-family:'Jost',system-ui,sans-serif;
+    font-size:10px;color:#5f5b53;letter-spacing:.04em;
+  }
+</style>
+<footer class="wd-credit">
+  <a href="https://weditation.love/?ref=invitation" target="_blank" rel="noopener">
+    <span class="wd-kicker">Designed &amp; created by</span>
+    <span class="wd-mark">Weditation</span>
+    <span class="wd-tag">Khmer wedding e-invitations, delivered as a link.<br>
+      ធៀបអាពាហ៍ពិពាហ៍អេឡិចត្រូនិក</span>
+    <span class="wd-cta">Create yours &middot; បង្កើតធៀប &rarr;</span>
+  </a>
+  <p class="wd-legal">Template © Weditation — licensed for personal use only.</p>
+</footer>
+</body>
+</html>

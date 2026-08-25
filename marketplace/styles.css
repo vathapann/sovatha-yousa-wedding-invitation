@@ -47,6 +47,9 @@ body.km {
   border-bottom: 1px solid var(--border);
 }
 
+/* The mark is gold line-art over an ivory gown, which washes out against the
+   cream topbar — so it sits on a white chip with a gold hairline. That gives it
+   a defined field to read against, and echoes the hamburger's chip. */
 .brand {
   font-family: "Jost", sans-serif;
   font-style: italic;
@@ -59,12 +62,17 @@ body.km {
   white-space: nowrap;
   display: flex;
   align-items: center;
+  padding: 5px 14px;
+  background: var(--card);
+  border: 1px solid rgba(201, 164, 92, 0.38);
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgba(58, 46, 42, 0.1);
 }
 
 /* Logo image in the header. The mark is square, so it scales to header height;
    tweak this value to make the logo bigger/smaller. */
 .brand-logo {
-  height: 48px;
+  height: 60px;
   width: auto;
   display: block;
 }
@@ -777,20 +785,32 @@ body.km .review-quote {
 /* ---- Mobile ---- */
 @media (max-width: 640px) {
   .topbar {
-    justify-content: center;
-    padding: 14px 16px;
+    justify-content: space-between;
+    padding: 12px 16px;
   }
 
   .brand {
     order: 1;
+    padding: 4px 12px;
+  }
+
+  .brand-logo {
+    height: 54px;
+  }
+
+  /* Without an explicit order the hamburger defaults to 0 and jumps ahead of
+     the brand — it belongs on the far right, opposite the logo. */
+  .menu-btn {
+    order: 2;
+    margin-left: auto;
   }
 
   .topbar-actions {
-    order: 2;
+    order: 3;
   }
 
   .topbar-links {
-    order: 3;
+    order: 4;
     flex-basis: 100%;
     gap: 14px 18px;
   }

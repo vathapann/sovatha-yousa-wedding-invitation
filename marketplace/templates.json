@@ -11,6 +11,28 @@
     "tags": ["khmer", "royal", "photo", "traditional"]
   },
   {
+    "id": "ivory-vows",
+    "name": "Ivory Vows",
+    "description": "Clean Korean-style linework of the couple on bright ivory, with wide negative space and only the faintest champagne sparkle — minimal, airy and quietly luxurious.",
+    "descriptionKm": "គំនូរបន្ទាត់ស្អាតបែបកូរ៉េនៃគូស្វាមីភរិយា លើផ្ទៃពណ៌ទឹកដោះគោភ្លឺ ជាមួយទំហំទំនេរធំទូលាយ និងពន្លឺភ្លឺស្រាល — សាមញ្ញ ធូរធារ និងថ្លៃថ្នូរ។",
+    "price": "$49",
+    "previewUrl": "/templates/ivory-vows/",
+    "stripePriceId": "price_REPLACE_ME_IVORY",
+    "accent": "#c9a882",
+    "tags": ["minimal", "illustrated", "animated", "elegant", "korean"]
+  },
+  {
+    "id": "sakura-romance",
+    "name": "Sakura Romance",
+    "description": "A hand-drawn blossom scene — cherry branches, a rose garden and the couple on pink paper, alive with floating hearts, sparkles and soft bokeh light.",
+    "descriptionKm": "រូបគំនូរផ្កាសាគូរ៉ា — មែកឈើផ្កា សួនផ្កាកុលាប និងគូស្វាមីភរិយា លើក្រដាសពណ៌ផ្កាឈូក ជាមួយបេះដូងអណ្តែត ពន្លឺភ្លឺរលោង និងពន្លឺទន់ភ្លន់។",
+    "price": "$49",
+    "previewUrl": "/templates/sakura-romance/",
+    "stripePriceId": "price_REPLACE_ME_SAKURA",
+    "accent": "#ef7fa5",
+    "tags": ["floral", "romantic", "animated", "illustrated", "pink"]
+  },
+  {
     "id": "highland-reverie",
     "name": "Highland Reverie",
     "description": "An arched garden window onto misty lavender mountains — drifting cloud, blooms spilling over the arch, and butterflies streaming through from the first screen to the last.",

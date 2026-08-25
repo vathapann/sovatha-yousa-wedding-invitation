@@ -141,9 +141,12 @@
      them rather than as a caption. The shared style colours it with --ink,
      near-black against this photograph, so everything is restated here. */
   .hero .iv-greet{
-    position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;
-    width:fit-content;max-width:380px;margin:0 auto 26px;padding:17px 36px 18px;
+    position:absolute;left:50%;bottom:142px;z-index:11;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:7px;
+    width:fit-content;max-width:380px;margin:0;padding:17px 36px 18px;
+    transition:opacity .7s ease,transform .25s ease;
   }
+  .hero.opened > .iv-greet{opacity:0;transform:translateX(-50%) translateY(14px);pointer-events:none;}
   .hero .iv-greet::before,
   .hero .iv-greet::after{
     content:"";position:absolute;left:8%;right:8%;height:1px;
@@ -158,16 +161,16 @@
   }
   /* the honorific sits quieter above the name it introduces */
   .hero .iv-greet .iv-greet-lead{font-size:15px;color:var(--gold-light);opacity:.95;}
-  .hero .iv-greet .iv-greet-name{font-size:26px;}
+  .hero .iv-greet .iv-greet-name{font-size:34px;}
   .hero .iv-greet span:last-child{
     letter-spacing:.24em;font-size:13.5px;text-transform:uppercase;
     color:var(--gold-light);opacity:.95;
     text-shadow:0 2px 10px rgba(10,20,12,.85);
   }
   @media (max-width:400px){
-    .hero .iv-greet{padding:13px 22px 14px;}
+    .hero .iv-greet{bottom:140px;padding:13px 22px 14px;}
     .hero .iv-greet .iv-greet-lead{font-size:13px;}
-    .hero .iv-greet .iv-greet-name{font-size:22px;}
+    .hero .iv-greet .iv-greet-name{font-size:30px;}
     .hero .iv-greet span:last-child{font-size:12px;}
   }
   .hero-top,.hero-bottom{
@@ -771,8 +774,44 @@
   })();
 </script>
 
-<p style="text-align:center; font-size:0.75rem; color:#999; padding:1rem 0; margin:0;">
-  Template © <a href="/" style="color:inherit;">Wedding Templates</a> — licensed for personal use only.
-</p>
+<style>
+  /* Weditation maker's mark. Sits outside the invitation card, in its own
+     brand colours, so it reads as the platform's signature rather than part
+     of the couple's design — and looks identical on every template. */
+  .wd-credit{background:#15161a;padding:30px 22px 32px;text-align:center;}
+  .wd-credit a{
+    display:inline-flex;flex-direction:column;align-items:center;gap:7px;
+    text-decoration:none;color:#e7e3da;
+    font-family:'Jost','Noto Sans Khmer',system-ui,sans-serif;
+  }
+  .wd-credit .wd-kicker{
+    letter-spacing:.28em;font-size:9.5px;text-transform:uppercase;color:#8d8778;
+  }
+  .wd-credit .wd-mark{
+    font-family:'Cormorant Garamond',Georgia,serif;font-size:27px;line-height:1;
+    color:#e0c58f;letter-spacing:.01em;
+  }
+  .wd-credit .wd-tag{font-size:12px;line-height:1.7;color:#a7a294;max-width:290px;}
+  .wd-credit .wd-cta{
+    margin-top:7px;padding:9px 20px;border:1px solid rgba(224,197,143,.5);
+    border-radius:100px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:#e0c58f;transition:background .2s ease,border-color .2s ease;
+  }
+  .wd-credit a:hover .wd-cta{background:rgba(224,197,143,.12);border-color:rgba(224,197,143,.85);}
+  .wd-credit .wd-legal{
+    margin:16px 0 0;font-family:'Jost',system-ui,sans-serif;
+    font-size:10px;color:#5f5b53;letter-spacing:.04em;
+  }
+</style>
+<footer class="wd-credit">
+  <a href="https://weditation.love/?ref=invitation" target="_blank" rel="noopener">
+    <span class="wd-kicker">Designed &amp; created by</span>
+    <span class="wd-mark">Weditation</span>
+    <span class="wd-tag">Khmer wedding e-invitations, delivered as a link.<br>
+      ធៀបអាពាហ៍ពិពាហ៍អេឡិចត្រូនិក</span>
+    <span class="wd-cta">Create yours &middot; បង្កើតធៀប &rarr;</span>
+  </a>
+  <p class="wd-legal">Template © Weditation — licensed for personal use only.</p>
+</footer>
 </body>
 </html>

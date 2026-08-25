@@ -600,21 +600,27 @@
     chip.className = 'iv-greet';
     // Three lines: the honorific, then the guest's Khmer name on its own line,
     // then the English form. .iv-greet is a flex column, so each span is a line.
-    chip.innerHTML =
-      (g.nameKm
-        ? '<span class="iv-km iv-greet-lead">សូមគោរពអញ្ជើញ</span>' +
-          '<span class="iv-km iv-greet-name">' + esc(g.nameKm) + '</span>'
-        : '') +
-      '<span class="iv-greet-en">Dear ' + esc(g.nameEn) + '</span>';
+    // chip.innerHTML =
+    //   (g.nameKm
+    //     ? '<span class="iv-km iv-greet-lead">សូមគោរពអញ្ជើញ</span>' +
+    //       '<span class="iv-km iv-greet-name">' + esc(g.nameKm) + '</span>'
+    //     : '') +
+    //   '<span class="iv-greet-en">Dear ' + esc(g.nameEn) + '</span>';
+       chip.innerHTML =
+         '<span class="iv-km iv-greet-lead">សូមគោរពអញ្ជើញ</span>' +
+          '<span class="iv-km iv-greet-name">' + esc(g.nameEn) + '</span>';
+      
 
     // Land the greeting inside the template's own cover. The last resort used
     // to be document.body, which dropped it outside the invitation card
     // entirely on any template without .hero-title or .wreath-text.
     var front = $('.hero-front');            // covers that lead with a greeting
+    var hero = $('.hero');
     var kicker = $('.hero-title .kicker');
     var wreath = $('.wreath-text');
     var heroCopy = $('.hero .hero-copy') || $('.hero');
-    if (front) front.insertAdjacentElement('afterbegin', chip);
+    if (hero && $('.hero .openbtn')) hero.insertBefore(chip, $('.hero .openbtn'));
+    else if (front) front.insertAdjacentElement('afterbegin', chip);
     else if (kicker) kicker.insertAdjacentElement('afterend', chip);
     else if (wreath) wreath.insertAdjacentElement('afterbegin', chip);
     else if (heroCopy) heroCopy.insertAdjacentElement('afterbegin', chip);
@@ -866,6 +872,7 @@
       '.schedule .row .time.iv-km{font-size:15px;line-height:1.5;}' +
       '.iv-greet{margin:18px auto 0;display:flex;flex-direction:column;gap:2px;align-items:center;' +
       'font-size:15px;letter-spacing:.06em;color:var(--ink,#333);}' +
+      '.iv-greet-name{font-size:44px;line-height:1.3;white-space:nowrap;}' +
       '.iv-greet .iv-km{font-family:"Noto Sans Khmer","Jost",sans-serif;}' +
       '.iv-km{font-family:"Noto Sans Khmer",sans-serif;}' +
       '.iv-section{background:var(--section,#f6f3ee);padding:62px 28px;text-align:center;position:relative;}' +
