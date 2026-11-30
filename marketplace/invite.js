@@ -118,6 +118,7 @@
 
   function applyCustomStyle(style) {
     if (!style) return;
+    document.documentElement.classList.toggle('iv-hero-simple', style.heroDecor === 'simple');
     var css = '';
 
     if (/^#[0-9a-f]{6}$/i.test(style.bg || '')) {
@@ -193,9 +194,10 @@
       renderContactCards(INV.contacts);
       initLightbox();
     }
-    // RSVP + wishes section removed at the couple's request. Restore by
-    // re-enabling this line; injectRsvpSection() is left intact below.
-    // if (!document.getElementById('rsvpForm')) injectRsvpSection();
+    // Templates without their own RSVP markup get the injected RSVP + wishes
+    // section (classic-elegance has #rsvpForm, sakura-romance #ivRsvpSec).
+    if (!document.getElementById('rsvpForm') && !document.getElementById('ivRsvpSec')) injectRsvpSection();
+    applyInviteOptions();
     injectGiftSection();
     injectActionBar();
     injectViewCount();
@@ -1133,6 +1135,44 @@
       if (Math.abs(dx) > 40) show(idx + (dx < 0 ? 1 : -1));
       x0 = null;
     }, { passive: true });
+  }
+
+  /* ── Per-invitation options from the editor ────────────────
+       dressCode / dressCodeKm: the couple's own attire line, replacing the
+         template's default wording and its colour palette.
+       rsvpParts === false: no "Which part will you join?" question (for
+         weddings without separate morning and evening events).
+       (style.heroDecor === "simple" is applied in applyCustomStyle, so
+         the editor preview updates live.) ── */
+  function applyInviteOptions() {
+    var dress = String(INV.dressCode || '').trim();
+    if (dress) {
+      var en = esc(dress), km = esc(String(INV.dressCodeKm || '').trim()) || en;
+      var custom = document.getElementById('dressCustom');
+      if (custom) {
+        // classic-elegance: swap the default grid for the one-line version
+        var grid = document.getElementById('dressDefault');
+        if (grid) grid.style.display = 'none'; // .dress-grid's display:grid beats [hidden]
+        custom.hidden = false;
+        setBi(document.getElementById('dressNote'), en, km);
+      } else {
+        var sec = document.querySelector('section.dress');
+        if (sec) {
+          var h = sec.querySelector('h2'), p = sec.querySelector('p'), sw = sec.querySelector('.swatches');
+          if (h) setBi(h, 'Dress code', 'ក្រមស្លៀកពាក់');
+          if (p) setBi(p, en, km);
+          if (sw) sw.style.display = 'none';
+        }
+      }
+    }
+
+    if (INV.rsvpParts === false) {
+      document.querySelectorAll('input[name=part]').forEach(function (inp) {
+        var box = inp.closest('.fld, .field');
+        if (box) box.style.display = 'none';
+        inp.checked = false;
+      });
+    }
   }
 
   /* ── Injected RSVP + wishes wall ──────────────────────────── */

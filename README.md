@@ -90,6 +90,12 @@ Both commands target production; append `--local` for the dev DB.
 `venueName`, `venueAddress`, `mapsUrl`, `hashtag`, `rsvpBy`, `albumUrl` (classic-elegance),
 `khqrImage`, `khqrName`. Anything set at publish time overrides the intake.
 
+Set from the editor (`/edit`): `dressCode` / `dressCodeKm` (replace the template's
+attire text and hide its palette; empty = template default), `rsvpParts` (`false`
+hides the morning/evening question on the RSVP and the dashboard tiles) and
+`style.heroDecor: "simple"` (sakura-romance: hides the cover's frame, flowers and
+drawn couple).
+
 ## Couple dashboard
 
 `/dash/<slug>?key=<dash_key>` — live headcount, RSVP list with CSV export, wishes wall,

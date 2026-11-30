@@ -360,15 +360,57 @@
   </section>
 
   <!-- ═══════════════ DRESS CODE ═══════════════ -->
+  <!-- Template default: text + colour palette. When the couple writes their
+       own line in the editor (config.dressCode), /invite.js hides the grid
+       and shows #dressCustom with their words instead. -->
   <section class="section">
     <div class="wrap reveal">
-      <div class="center">
+      <div class="dress-grid" id="dressDefault">
+        <div>
+          <p class="script" data-en="What to wear" data-km="ការស្លៀកពាក់">
+            What to wear
+          </p>
+          <h2 class="title" data-en="Dress code" data-km="ក្រមស្លៀកពាក់">
+            Dress code
+          </h2>
+          <p class="muted"
+            data-en="Coastal formal. Think soft, breezy fabrics in our ocean-and-blush palette. Flat or block heels are best — some of the celebration is on grass and sand."
+            data-km="ផ្លូវការបែបឆ្នេរ។ សូមជ្រើសរើសសម្លៀកបំពាក់ស្រាលៗ តាមពណ៌សមុទ្រ និងផ្កាឈូក។ ស្បែកជើងកែងរាបគឺល្អបំផុត។">
+            Coastal formal. Think soft, breezy fabrics in our ocean-and-blush
+            palette. Flat or block heels are best — some of the celebration is
+            on grass and sand.
+          </p>
+        </div>
+        <div>
+          <p class="muted" style="margin-bottom: 6px" data-en="Our colour palette" data-km="ពណ៌ដែលយើងស្នើ">
+            Our colour palette
+          </p>
+          <div class="swatches">
+            <div class="swatch">
+              <i style="background: #1e4c6b"></i><span>Deep</span>
+            </div>
+            <div class="swatch">
+              <i style="background: #3e7cb1"></i><span>Ocean</span>
+            </div>
+            <div class="swatch">
+              <i style="background: #a9d6e5"></i><span>Sky</span>
+            </div>
+            <div class="swatch">
+              <i style="background: #e9a9a0"></i><span>Blush</span>
+            </div>
+            <div class="swatch">
+              <i style="background: #efe6d9"></i><span>Sand</span>
+            </div>
+            <div class="swatch">
+              <i style="background: #ffffff"></i><span>White</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="center" id="dressCustom" hidden>
         <p class="script" data-en="What to wear" data-km="ការស្លៀកពាក់">What to wear</p>
         <h2 class="title" data-en="Dress code" data-km="ក្រមស្លៀកពាក់">Dress code</h2>
-        <p class="muted dress-note" data-en="Come as you are, dress as you like."
-          data-km="សូមអញ្ជើញមកតាមភាពជាខ្លួនអ្នក ស្លៀកពាក់តាមចិត្តចូលចិត្ត។">
-          Come as you are, dress as you like.
-        </p>
+        <p class="muted dress-note" id="dressNote"></p>
       </div>
     </div>
   </section>

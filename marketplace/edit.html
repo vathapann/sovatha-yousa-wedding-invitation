@@ -165,6 +165,10 @@
     .font-swatch .font-sample{display:block;font-size:20px;color:var(--ink);margin-bottom:6px;line-height:1.2;}
     .font-swatch .font-km-body{display:block;font-size:13px;color:var(--sub);margin:-2px 0 6px;line-height:1.6;}
     .font-swatch .font-label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);}
+    label.check-row{flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink,inherit);cursor:pointer;}
+    label.check-row[hidden]{display:none;}
+    label.check-row input{width:18px;height:18px;margin:2px 0 0;flex:none;}
+    label.check-row .km{display:block;font-size:12px;color:var(--sub);}
   </style>
 </head>
 <body>
@@ -426,6 +430,26 @@
 
     <label>Text size · ទំហំអក្សរ — <span id="fsVal">100%</span>
       <input type="range" id="fontScale" min="0.85" max="1.25" step="0.05" value="1">
+    </label>
+
+    <!-- Templates with a decorated cover (slots.coverArt, sakura-romance). -->
+    <label class="check-row" id="heroDecorSection" hidden>
+      <input type="checkbox" id="heroSimple">
+      <span>Simple cover — hide the frame, flowers and drawn couple
+        <span class="km">ទំព័រមុខសាមញ្ញ — លាក់ស៊ុម ផ្កា និងរូបគំនូរ</span></span>
+    </label>
+
+    <h2 class="design-h">Dress code &amp; RSVP · ការស្លៀកពាក់ និងការឆ្លើយតប</h2>
+    <p class="design-sub">Leave the dress code empty to keep the template&rsquo;s own suggestion and colour palette.
+      <span class="km">ទុកឲ្យទទេ ដើម្បីប្រើការណែនាំរបស់គំរូ។</span></p>
+    <label>Dress code (English)<input name="dressCode" maxlength="300"
+      placeholder="e.g. Come as you are, dress as you like."></label>
+    <label>Dress code (ខ្មែរ)<input name="dressCodeKm" maxlength="300"
+      placeholder="ឧ. ស្លៀកពាក់តាមចិត្តចូលចិត្ត"></label>
+    <label class="check-row">
+      <input type="checkbox" id="rsvpParts" checked>
+      <span>Ask guests whether they&rsquo;ll join the morning ceremonies, the evening reception or both
+        <span class="km">សួរភ្ញៀវថាចូលរួមពេលព្រឹក ពេលល្ងាច ឬទាំងពីរ</span></span>
     </label>
 
     <h2 class="design-h">Our Story · រឿងរបស់យើង</h2>
@@ -1610,6 +1634,7 @@
     toggle('contactsSection', s.contacts);
     toggle('preWeddingSection', s.preWedding);
     toggle('kmFontSection', s.bilingual);
+    toggle('heroDecorSection', s.coverArt);
     galleryRatios = Array.isArray(s.galleryRatios) ? s.galleryRatios : null;
     // Khmer fields on schedule rows only mean something on templates with a
     // language switch.
@@ -1654,6 +1679,10 @@
       }
 
       if (form.elements.story) form.elements.story.value = c.story || '';
+      form.elements.dressCode.value = c.dressCode || '';
+      form.elements.dressCodeKm.value = c.dressCodeKm || '';
+      document.getElementById('rsvpParts').checked = c.rsvpParts !== false;
+      document.getElementById('heroSimple').checked = style.heroDecor === 'simple';
 
       if (scheduleEditor) {
         scheduleEditor.set(Array.isArray(c.schedule) && c.schedule.length
@@ -1743,6 +1772,10 @@
     document.getElementById('fsVal').textContent = Math.round(v * 100) + '%';
     pushPreview();
   });
+  document.getElementById('heroSimple').addEventListener('change', function () {
+    style.heroDecor = this.checked ? 'simple' : undefined;
+    pushPreview();
+  });
   // The invitation loads async — re-send the saved style/schedule/story once it's ready.
   previewFrame.addEventListener('load', function () {
     setTimeout(function () { pushPreview(); pushPreviewData(); }, 300);
@@ -1773,6 +1806,7 @@
     data.journey = journeyEditor ? journeyEditor.get() : [];
     data.contacts = contacts;
     data.galleryCaptions = galleryCaptions;
+    data.rsvpParts = document.getElementById('rsvpParts').checked;
     fetch('/api/my-invite', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -366,6 +366,11 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
   // document.title too, but that is far too late for Telegram or Messenger —
   // without this every shared invitation shows the template's placeholder pair.
   const meta = inviteMetaTags(config, url);
+  // Set on <html> server-side (not by the deferred invite.js) so a simple
+  // cover never flashes the template's decorations before they're hidden.
+  if (config.style && config.style.heroDecor === "simple") {
+    html = html.replace(/<html\b/i, '<html class="iv-hero-simple"');
+  }
   html = html
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(meta.title)}</title>`)
     .replace(/<meta\s+name=["']description["'][^>]*>/gi, "");
@@ -705,6 +710,8 @@ function sanitizeStyle(raw) {
   }
   const fs = parseFloat(raw.fontScale);
   if (!isNaN(fs)) style.fontScale = Math.min(1.25, Math.max(0.85, fs));
+  // "simple" drops the template's cover decorations (sakura-romance).
+  if (raw.heroDecor === "simple") style.heroDecor = "simple";
   return Object.keys(style).length ? style : null;
 }
 
@@ -1241,6 +1248,11 @@ async function myInvitePost(request, env, ctx, url) {
   fields.contacts = sanitizeContacts(body.contacts);
   fields.story = String(body.story || "").trim().slice(0, 4000);
   fields.galleryCaptions = sanitizeCaptions(body.galleryCaptions);
+  // Empty dress code = the template's own attire text and palette.
+  fields.dressCode = String(body.dressCode || "").trim().slice(0, 300);
+  fields.dressCodeKm = String(body.dressCodeKm || "").trim().slice(0, 300);
+  // Only an explicit false hides "Which part will you join?" on the RSVP.
+  fields.rsvpParts = body.rsvpParts !== false;
 
   await updateInviteConfig(env, invite, fields);
   await env.DB.prepare("UPDATE orders SET intake_json = ? WHERE id = ?")
@@ -1971,8 +1983,8 @@ async function serveDashboard(request, env, url) {
   <div class="tiles">
     <div class="tile"><div class="n">${totalViews}</div><div class="l">Times opened</div></div>
     <div class="tile"><div class="n">${headcount}</div><div class="l">People coming</div></div>
-    <div class="tile"><div class="n">${morningCount}</div><div class="l">Morning</div></div>
-    <div class="tile"><div class="n">${eveningCount}</div><div class="l">Evening</div></div>
+    ${config.rsvpParts === false ? "" : `<div class="tile"><div class="n">${morningCount}</div><div class="l">Morning</div></div>
+    <div class="tile"><div class="n">${eveningCount}</div><div class="l">Evening</div></div>`}
     <div class="tile"><div class="n">${accepted.length}</div><div class="l">Attending replies</div></div>
     <div class="tile"><div class="n">${maybe.length}</div><div class="l">Not sure</div></div>
     <div class="tile"><div class="n">${declined.length}</div><div class="l">Can't come</div></div>

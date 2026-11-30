@@ -105,17 +105,15 @@
   .l-couple{left:50%;bottom:11%;width:96%;margin-left:-48%;--d:.9;}
   .l-roses{left:-2%;right:-2%;bottom:-2%;width:104%;--d:2.6;}
   .l-roses .breeze{--o:50% 100%;--dur:8.5s;}
-  /* Removed at the couple's request: the top-left and right cloud curls, the
-     rose garden along the bottom (with the sprig resting on it), the cherry
-     blossoms (top-right branch, left-edge spray) and the double pink frame.
-     Delete selectors from this rule to bring them back. */
-  .l-curl-a,.l-curl-b,.l-roses,.l-bloom-br,.l-branch,.l-bloom-l,.hero .frame{display:none;}
-  /* The built-in drawing (bride + groom, hills, last curl) is hidden too —
-     but only while no cover cartoon is uploaded: invite.js puts the couple's
-     own art (.iv-cover-art) into .l-couple, and that still shows. With the
-     cover empty, the names sit in the middle of the screen instead. */
-  .hero:not(:has(.iv-cover-art)) :is(.l-couple,.l-hills,.l-curl-c){display:none;}
-  .hero:not(:has(.iv-cover-art)) .hero-copy{margin:auto 0;padding-top:0;}
+  /* "Simple cover" (couple's choice in the editor → style.heroDecor =
+     "simple"; the worker puts .iv-hero-simple on <html>): drops the cloud curls, rose
+     garden, cherry blossoms and the double pink frame. The built-in drawing
+     (bride + groom, hills, last curl) goes too — but only while no cover
+     cartoon is uploaded: the couple's own art (.iv-cover-art) still shows,
+     and with the cover empty the names sit in the middle of the screen. */
+  .iv-hero-simple :is(.l-curl-a,.l-curl-b,.l-roses,.l-bloom-br,.l-branch,.l-bloom-l,.hero .frame){display:none;}
+  .iv-hero-simple .hero:not(:has(.iv-cover-art)) :is(.l-couple,.l-hills,.l-curl-c){display:none;}
+  .iv-hero-simple .hero:not(:has(.iv-cover-art)) .hero-copy{margin:auto 0;padding-top:0;}
 
   /* --- the invitation copy sitting where the original had its lettering --- */
   .hero-copy{position:relative;z-index:6;width:100%;padding:12svh 30px 0;text-align:center;}
@@ -946,12 +944,20 @@
   </section>
 
   <!-- ============ DRESS ============ -->
-  <!-- Same wording as the classic invitations: one line, no palette. -->
+  <!-- The couple's own wording (config.dressCode) replaces the line and
+       hides the palette — see applyDressCode() in /invite.js. -->
   <section class="dress">
     <div class="reveal">
-      <div class="eyebrow" data-en="What to wear" data-km="ការស្លៀកពាក់">What to wear</div>
-      <h2 style="margin:0 0 16px" data-en="Dress code" data-km="ក្រមស្លៀកពាក់">Dress code</h2>
-      <p data-en="Come as you are, dress as you like." data-km="សូមអញ្ជើញមកតាមភាពជាខ្លួនអ្នក ស្លៀកពាក់តាមចិត្តចូលចិត្ត។">Come as you are, dress as you like.</p>
+      <div class="eyebrow" data-en="Attire" data-km="ការស្លៀកពាក់">Attire</div>
+      <h2 style="margin:0 0 16px" data-en="Blossom formal" data-km="ក្រមស្លៀកពាក់">Blossom formal</h2>
+      <p data-en="We&rsquo;d love to see you in soft petal tones &mdash; blush, rose, ivory, dusty pink and cream." data-km="យើងចង់ឃើញអ្នកស្លៀកពាក់ពណ៌ស្រាលៗដូចផ្កា — ពណ៌ផ្កាឈូក ផ្កាកុលាប ពណ៌ភ្លុក និងពណ៌ក្រែម។">We&rsquo;d love to see you in soft petal tones &mdash; blush, rose, ivory, dusty pink and cream.</p>
+      <div class="swatches">
+        <i style="background:var(--rose)"></i>
+        <i style="background:var(--accent)"></i>
+        <i style="background:var(--blush)"></i>
+        <i style="background:#f6e3d3"></i>
+        <i style="background:#fff8fb;border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.06)"></i>
+      </div>
     </div>
   </section>
 
