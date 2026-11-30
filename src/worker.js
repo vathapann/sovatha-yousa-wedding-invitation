@@ -7,7 +7,7 @@ export default {
 
     // Published invitations: /i/<slug>/ (+ template assets under the same path)
     if (pathname.startsWith("/i/")) {
-      return serveInvite(request, env, url);
+      return serveInvite(request, env, ctx, url);
     }
 
     // Couple dashboard: /dash/<slug>?key=<dash_key>
@@ -17,7 +17,7 @@ export default {
 
     // Couple-uploaded hero/gallery photos, stored in R2.
     if (pathname.startsWith("/photos/")) {
-      return servePhoto(env, pathname);
+      return servePhoto(request, env, pathname);
     }
 
     if (request.method === "POST" && pathname === "/api/create-checkout-session") {
@@ -65,11 +65,29 @@ export default {
     if (request.method === "POST" && pathname === "/api/my-invite/photo/delete") {
       return myInvitePhotoDelete(request, env, url);
     }
+    if (request.method === "POST" && pathname === "/api/my-invite/photo/order") {
+      return myInvitePhotoOrder(request, env);
+    }
+    if (request.method === "GET" && pathname === "/api/my-invite/wishes") {
+      return myInviteWishes(request, env);
+    }
+    if (request.method === "POST" && pathname === "/api/my-invite/wish/delete") {
+      return myInviteWishDelete(request, env);
+    }
+    if (request.method === "POST" && pathname === "/api/dash/wish/delete") {
+      return dashWishDelete(request, env);
+    }
+    if (request.method === "POST" && pathname === "/api/dash/rsvp/delete") {
+      return dashRsvpDelete(request, env);
+    }
     if (request.method === "POST" && pathname === "/api/guests") {
       return coupleAddGuests(request, env, url);
     }
     if (request.method === "POST" && pathname === "/api/rsvp") {
       return handleRsvp(request, env, ctx);
+    }
+    if (request.method === "GET" && pathname === "/api/rsvp") {
+      return getGuestRsvp(env, url);
     }
     if (request.method === "POST" && pathname === "/api/wish") {
       return handleWish(request, env, ctx);
@@ -97,7 +115,7 @@ export default {
       if (slug) {
         const invite = await getInvite(env, slug);
         if (invite && invite.status === "live") {
-          return serveInviteCore(env, url, invite, pathname === "" ? "/" : pathname);
+          return serveInviteCore(env, ctx, request, url, invite, pathname === "" ? "/" : pathname);
         }
       }
     }
@@ -167,7 +185,7 @@ async function domainSlug(env, hostname) {
    (/invite.js), and proxies the template's relative assets.
    ──────────────────────────────────────────────────────────── */
 
-async function serveInvite(request, env, url) {
+async function serveInvite(request, env, ctx, url) {
   const match = url.pathname.match(/^\/i\/([a-z0-9-]+)(\/.*)?$/);
   if (!match) return new Response("Not found", { status: 404 });
   const [, slug, rest] = match;
@@ -182,7 +200,52 @@ async function serveInvite(request, env, url) {
     return Response.redirect(`${url.origin}/i/${slug}/${url.search}`, 301);
   }
 
-  return serveInviteCore(env, url, invite, rest);
+  return serveInviteCore(env, ctx, request, url, invite, rest);
+}
+
+/* ────────────────────────────────────────────────────────────
+   Page-view counter
+   ──────────────────────────────────────────────────────────── */
+
+// Link-preview crawlers fetch every invitation that gets shared in a chat —
+// the OG tags in inviteMetaTags() exist precisely to invite them. Left
+// uncounted for, a single forward into a family group would register a dozen
+// "visits" before a human ever opened the page. "bot" alone catches
+// TelegramBot, Googlebot, bingbot, Twitterbot, LinkedInBot, Discordbot and
+// Applebot; the rest name themselves differently.
+const CRAWLER_UA = /(bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|embedly|skypeuripreview)/i;
+
+// Counts one page view. Called only for real page renders (asset proxying
+// returns earlier), and always through ctx.waitUntil so the D1 write never
+// delays the invitation itself — a failed count must never cost a page view.
+// Returns whether this request counted, so the page can show a total that
+// includes the visit currently being served.
+function recordVisit(env, ctx, request, slug) {
+  const ua = request.headers.get("user-agent") || "";
+  if (!ua || CRAWLER_UA.test(ua)) return false;
+
+  const day = new Date().toISOString().slice(0, 10);
+  const write = env.DB.prepare(
+    `INSERT INTO invite_visits (slug, day, views) VALUES (?, ?, 1)
+     ON CONFLICT(slug, day) DO UPDATE SET views = views + 1`
+  ).bind(slug, day).run().catch(() => { /* never break the page over a counter */ });
+
+  if (ctx && ctx.waitUntil) ctx.waitUntil(write);
+  return true;
+}
+
+// Total views so far, for display on the invitation itself. The counter write
+// above is deliberately fire-and-forget, so this reads the total *before* this
+// visit; the caller adds the current one back on.
+async function totalVisits(env, slug) {
+  try {
+    const row = await env.DB.prepare(
+      "SELECT COALESCE(SUM(views), 0) AS total FROM invite_visits WHERE slug = ?"
+    ).bind(slug).first();
+    return (row && row.total) || 0;
+  } catch {
+    return 0; // a missing counter must never take the invitation down
+  }
 }
 
 // Shared by /i/<slug>/… and custom domains. `rest` is the path after the
@@ -241,7 +304,7 @@ function inviteMetaTags(config, url) {
   return { title, description, image, tags };
 }
 
-async function serveInviteCore(env, url, invite, rest) {
+async function serveInviteCore(env, ctx, request, url, invite, rest) {
   const slug = invite.slug;
   let guest = null;
 
@@ -256,9 +319,9 @@ async function serveInviteCore(env, url, invite, rest) {
   const nameMatch = rest.match(/^\/([a-z0-9-]+)$/);
   if (rest !== "/" && nameMatch) {
     const row = await env.DB.prepare(
-      "SELECT code, name_en, name_km FROM guests WHERE slug = ? AND name_slug = ?"
+      "SELECT code, prefix, name_en, name_km FROM guests WHERE slug = ? AND name_slug = ?"
     ).bind(slug, nameMatch[1]).first();
-    if (row) guest = { code: row.code, nameEn: row.name_en, nameKm: row.name_km };
+    if (row) guest = { code: row.code, prefix: row.prefix, nameEn: row.name_en, nameKm: row.name_km };
   }
 
   // Not the page and not a known invitee → template asset proxy, falling
@@ -269,7 +332,20 @@ async function serveInviteCore(env, url, invite, rest) {
     return env.ASSETS.fetch(new URL(rest, url));
   }
 
-  const tplRes = await env.ASSETS.fetch(new URL(`/templates/${invite.template_id}/index.html`, url));
+  // Past the asset-proxy branch above, so this is a real page render: the
+  // invitation root or a personalized invitee page, never CSS/JS/photos.
+  //
+  // Read the running total alongside the template (so it costs no extra
+  // latency), and only *then* record this visit. Issuing the write first would
+  // race the read — when the write won, the visit landed in priorViews and the
+  // +1 below counted it a second time.
+  const [tplRes, priorViews] = await Promise.all([
+    env.ASSETS.fetch(new URL(`/templates/${invite.template_id}/index.html`, url)),
+    totalVisits(env, slug),
+  ]);
+  const counted = recordVisit(env, ctx, request, slug);
+  const views = priorViews + (counted ? 1 : 0);
+
   if (!tplRes.ok) return new Response("Template missing", { status: 500 });
   let html = await tplRes.text();
 
@@ -277,13 +353,13 @@ async function serveInviteCore(env, url, invite, rest) {
   const code = url.searchParams.get("g");
   if (!guest && code) {
     const row = await env.DB.prepare(
-      "SELECT code, name_en, name_km FROM guests WHERE code = ? AND slug = ?"
+      "SELECT code, prefix, name_en, name_km FROM guests WHERE code = ? AND slug = ?"
     ).bind(code, slug).first();
-    if (row) guest = { code: row.code, nameEn: row.name_en, nameKm: row.name_km };
+    if (row) guest = { code: row.code, prefix: row.prefix, nameEn: row.name_en, nameKm: row.name_km };
   }
 
   const config = JSON.parse(invite.config_json);
-  const payload = { slug, ...config, guest };
+  const payload = { slug, ...config, guest, views };
 
   // Link previews are built by crawlers that never run JavaScript, so the
   // couple's details have to be in the HTML we serve. invite.js sets
@@ -312,15 +388,37 @@ async function serveInviteCore(env, url, invite, rest) {
    as plain absolute URLs regardless of custom domain.
    ──────────────────────────────────────────────────────────── */
 
-async function servePhoto(env, pathname) {
+// Honours Range requests: iOS Safari only plays <audio> (the couple's music)
+// from a server that answers byte ranges with 206, and silently refuses
+// otherwise.
+async function servePhoto(request, env, pathname) {
   const key = decodeURIComponent(pathname.slice("/photos/".length));
   if (!key) return new Response("Not found", { status: 404 });
-  const obj = await env.PHOTOS.get(key);
+  let ranged = /^bytes=\d*-\d*$/.test(request.headers.get("Range") || "");
+  let obj;
+  try {
+    obj = await env.PHOTOS.get(key, ranged ? { range: request.headers } : undefined);
+  } catch {
+    // Malformed or unsatisfiable range: fall back to the whole file.
+    ranged = false;
+    obj = await env.PHOTOS.get(key);
+  }
   if (!obj) return new Response("Not found", { status: 404 });
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
+  // "audio/x-m4a" (what some phones label .m4a uploads) isn't a type every
+  // browser trusts; audio/mp4 is the standard name for the same file.
+  if (headers.get("Content-Type") === "audio/x-m4a") headers.set("Content-Type", "audio/mp4");
   headers.set("Cache-Control", "public, max-age=31536000, immutable");
   headers.set("ETag", obj.httpEtag);
+  headers.set("Accept-Ranges", "bytes");
+  if (ranged && obj.range && obj.body) {
+    const offset = obj.range.offset ?? (obj.range.suffix != null ? obj.size - obj.range.suffix : 0);
+    const length = obj.range.length ?? obj.size - offset;
+    headers.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${obj.size}`);
+    headers.set("Content-Length", String(length));
+    return new Response(obj.body, { status: 206, headers });
+  }
   return new Response(obj.body, { headers });
 }
 
@@ -340,36 +438,79 @@ function photoUrlToKey(origin, photoUrl) {
    Guest-facing APIs: RSVP + wishes
    ──────────────────────────────────────────────────────────── */
 
+const RSVP_STATUS = { yes: "attending", maybe: "not sure yet", no: "can't come" };
+const RSVP_PART = { morning: "morning only", evening: "evening only", both: "morning + evening" };
+
+// The guest behind a personal link's code, if it belongs to this invitation.
+async function guestByCode(env, slug, code) {
+  if (!code) return null;
+  return env.DB.prepare("SELECT code, prefix, name_en FROM guests WHERE code = ? AND slug = ?")
+    .bind(String(code).slice(0, 16), slug).first();
+}
+
+// POST /api/rsvp — { slug, status: yes|maybe|no, partySize, part, message,
+// name, guestCode }. From a personal link (guestCode) the name comes from the
+// guest list and a later reply replaces the earlier one; from the bare link
+// every reply is a new row and the typed name is required. The note goes to
+// the couple only (dashboard + Telegram), never onto the public wishes wall.
 async function handleRsvp(request, env, ctx) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
 
   const slug = String(body.slug || "");
-  const name = String(body.name || "").trim().slice(0, 120);
-  const attending = body.attending ? 1 : 0;
-  const partySize = Math.min(Math.max(parseInt(body.partySize, 10) || 1, 1), 20);
-  const message = String(body.message || "").trim().slice(0, 1000);
-  const guestCode = body.guestCode ? String(body.guestCode).slice(0, 16) : null;
-
-  if (!name) return json({ error: "Name required" }, 400);
   const invite = await getInvite(env, slug);
   if (!invite) return json({ error: "Unknown invitation" }, 404);
 
-  await env.DB.prepare(
-    "INSERT INTO rsvps (slug, guest_code, name, attending, party_size, message) VALUES (?, ?, ?, ?, ?, ?)"
-  ).bind(slug, guestCode, name, attending, partySize, message || null).run();
+  // Older clients sent only `attending`; map it onto the three answers.
+  const status = RSVP_STATUS[body.status] ? body.status : (body.attending ? "yes" : "no");
+  const coming = status === "yes";
+  const partySize = coming ? Math.min(Math.max(parseInt(body.partySize, 10) || 1, 1), 20) : 1;
+  const part = coming && RSVP_PART[body.part] ? body.part : null;
+  const message = String(body.message || "").trim().slice(0, 1000) || null;
 
-  // A heartfelt RSVP message doubles as a public wish on the wall.
-  if (message && attending) {
-    await env.DB.prepare("INSERT INTO wishes (slug, who, message) VALUES (?, ?, ?)")
-      .bind(slug, name, message).run();
+  const guest = await guestByCode(env, slug, body.guestCode);
+  const name = guest
+    ? `${guest.prefix ? guest.prefix + " " : ""}${guest.name_en}`
+    : String(body.name || "").trim().slice(0, 120);
+  if (!name) return json({ error: "Name required" }, 400);
+
+  const prior = guest && await env.DB.prepare(
+    "SELECT id FROM rsvps WHERE slug = ? AND guest_code = ? ORDER BY id DESC LIMIT 1"
+  ).bind(slug, guest.code).first();
+  if (prior) {
+    await env.DB.prepare(
+      "UPDATE rsvps SET name = ?, status = ?, attending = ?, party_size = ?, part = ?, message = ?, updated_at = datetime('now') WHERE id = ?"
+    ).bind(name, status, coming ? 1 : 0, partySize, part, message, prior.id).run();
+  } else {
+    await env.DB.prepare(
+      "INSERT INTO rsvps (slug, guest_code, name, status, attending, party_size, part, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(slug, guest ? guest.code : null, name, status, coming ? 1 : 0, partySize, part, message).run();
   }
 
   notifyTelegram(env, ctx,
-    `💌 RSVP for ${slug}: ${name} ${attending ? `accepts (${partySize})` : "declines"}` +
+    `💌 RSVP for ${slug}: ${name} — ${RSVP_STATUS[status]}` +
+    (coming ? ` (${partySize}${part ? `, ${RSVP_PART[part]}` : ""})` : "") +
+    (prior ? " · changed reply" : "") +
     (message ? ` — “${message.slice(0, 200)}”` : ""));
 
-  return json({ ok: true });
+  return json({ ok: true, rsvp: { status, partySize, part, message } });
+}
+
+// GET /api/rsvp?slug=…&g=<guest code> — a personal link's earlier reply, so
+// the invitation can show it instead of an empty form. The code is the
+// guest's own link, so it only ever reveals that guest's answer.
+async function getGuestRsvp(env, url) {
+  const slug = url.searchParams.get("slug") || "";
+  const guest = await guestByCode(env, slug, url.searchParams.get("g"));
+  if (!guest) return json({ rsvp: null });
+  const r = await env.DB.prepare(
+    "SELECT status, attending, party_size, part, message FROM rsvps WHERE slug = ? AND guest_code = ? ORDER BY id DESC LIMIT 1"
+  ).bind(slug, guest.code).first();
+  if (!r) return json({ rsvp: null });
+  return json({ rsvp: {
+    status: r.status || (r.attending ? "yes" : "no"),
+    partySize: r.party_size, part: r.part, message: r.message,
+  } });
 }
 
 async function handleWish(request, env, ctx) {
@@ -558,6 +699,10 @@ function sanitizeStyle(raw) {
   if (["classic", "romantic", "modern", "royal", "minimal"].includes(raw.fontPair)) {
     style.fontPair = raw.fontPair;
   }
+  // Khmer face pairing (bilingual templates); "classic" is the template default.
+  if (["traditional", "elegant", "soft", "bold"].includes(raw.kmFont)) {
+    style.kmFont = raw.kmFont;
+  }
   const fs = parseFloat(raw.fontScale);
   if (!isNaN(fs)) style.fontScale = Math.min(1.25, Math.max(0.85, fs));
   return Object.keys(style).length ? style : null;
@@ -578,13 +723,77 @@ function sanitizeCaptions(raw) {
 
 // Couple's custom order-of-day (from the /edit editor's sample dropdown +
 // their own add/edit/delete/reorder). Rows without a title are dropped.
+// The *Km fields are optional Khmer versions for bilingual templates
+// (classic-elegance); they are only stored when filled in.
 function sanitizeSchedule(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.slice(0, 12).map((item) => ({
-    time: String((item && item.time) || "").trim().slice(0, 40),
-    title: String((item && item.title) || "").trim().slice(0, 80),
-    desc: String((item && item.desc) || "").trim().slice(0, 200),
-  })).filter((item) => item.title);
+  return raw.slice(0, 12).map((item) => {
+    const row = {
+      time: String((item && item.time) || "").trim().slice(0, 40),
+      title: String((item && item.title) || "").trim().slice(0, 80),
+      desc: String((item && item.desc) || "").trim().slice(0, 200),
+    };
+    const km = {
+      timeKm: String((item && item.timeKm) || "").trim().slice(0, 40),
+      titleKm: String((item && item.titleKm) || "").trim().slice(0, 120),
+      descKm: String((item && item.descKm) || "").trim().slice(0, 300),
+    };
+    for (const [k, v] of Object.entries(km)) if (v) row[k] = v;
+    return row;
+  }).filter((item) => item.title);
+}
+
+// Couple's story milestones. Same shape as the schedule but keyed by year
+// rather than clock time — kept separate so editing one can never disturb
+// the other. Rows without a title are dropped.
+// Same shape as sanitizeSchedule: optional Khmer (whenKm/titleKm/descKm)
+// is kept only when filled in.
+function sanitizeJourney(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 12).map((item) => {
+    const row = {
+      when: String((item && item.when) || "").trim().slice(0, 40),
+      title: String((item && item.title) || "").trim().slice(0, 80),
+      desc: String((item && item.desc) || "").trim().slice(0, 200),
+    };
+    const km = {
+      whenKm: String((item && item.whenKm) || "").trim().slice(0, 40),
+      titleKm: String((item && item.titleKm) || "").trim().slice(0, 120),
+      descKm: String((item && item.descKm) || "").trim().slice(0, 300),
+    };
+    for (const [k, v] of Object.entries(km)) if (v) row[k] = v;
+    return row;
+  }).filter((item) => item.title);
+}
+
+// Phone and Telegram become href attributes, so escaping the text is not
+// enough — a "javascript:" typed into either would survive HTML-escaping and
+// still run. Build the URL ourselves from the parts we recognize instead of
+// trusting what was typed.
+function safeTelHref(raw) {
+  const digits = String(raw || "").replace(/[^\d+]/g, "").slice(0, 20);
+  return /^\+?\d{5,}$/.test(digits) ? "tel:" + digits : "";
+}
+function safeTelegramHref(raw) {
+  const v = String(raw || "").trim();
+  if (!v) return "";
+  // Accept "@name", "name", "t.me/name" or a full https://t.me/name link.
+  const m = v.match(/(?:^|t\.me\/|telegram\.me\/)@?([A-Za-z0-9_]{3,32})$/);
+  return m ? "https://t.me/" + m[1] : "";
+}
+
+function sanitizeContacts(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 4).map((c) => ({
+    name: String((c && c.name) || "").trim().slice(0, 80),
+    role: String((c && c.role) || "").trim().slice(0, 60),
+    // Keep what they typed for the editor to show, plus the vetted href the
+    // invitation actually links to.
+    phone: String((c && c.phone) || "").trim().slice(0, 40),
+    telegram: String((c && c.telegram) || "").trim().slice(0, 120),
+    phoneHref: safeTelHref(c && c.phone),
+    telegramHref: safeTelegramHref(c && c.telegram),
+  })).filter((c) => c.name);
 }
 
 function deriveDateDisplay(dateISO) {
@@ -1028,6 +1237,8 @@ async function myInvitePost(request, env, ctx, url) {
   // Always overwrite: empty style/schedule/story means "back to template defaults".
   fields.style = sanitizeStyle(body.style) || {};
   fields.schedule = sanitizeSchedule(body.schedule);
+  fields.journey = sanitizeJourney(body.journey);
+  fields.contacts = sanitizeContacts(body.contacts);
   fields.story = String(body.story || "").trim().slice(0, 4000);
   fields.galleryCaptions = sanitizeCaptions(body.galleryCaptions);
 
@@ -1045,6 +1256,12 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // 10 MB — generous for a phone came
 const MAX_MUSIC_BYTES = 8 * 1024 * 1024;  // 8 MB — a few minutes of compressed audio
 const MAX_GALLERY_PHOTOS = 20;
 
+// Multi-photo slots: upload slot → config key, R2 folder and size cap.
+const PHOTO_LISTS = {
+  gallery: { key: "gallery", dir: "gallery", max: MAX_GALLERY_PHOTOS, label: "Gallery" },
+  prewedding: { key: "preWedding", dir: "prewedding", max: 10, label: "Pre-wedding" },
+};
+
 // POST /api/my-invite/photo — multipart upload: { slot: "hero"|"gallery", file }
 // (session-authenticated). Stores the photo in R2 and appends/overwrites the
 // couple's config so it shows up immediately on their live invitation.
@@ -1059,7 +1276,8 @@ async function myInvitePhotoUpload(request, env, url) {
   const slot = String(form.get("slot") || "");
   const file = form.get("file");
   if (!(file instanceof File)) return json({ error: "No file uploaded" }, 400);
-  if (!["hero", "story", "groom", "bride", "anime", "groomnow", "bridenow", "gallery", "music"].includes(slot)) {
+  if (!["hero", "story", "groom", "bride", "anime", "groomnow", "bridenow", "music"].includes(slot) &&
+      !PHOTO_LISTS[slot]) {
     return json({ error: "Unknown upload slot" }, 400);
   }
 
@@ -1080,7 +1298,22 @@ async function myInvitePhotoUpload(request, env, url) {
   }
 
   const config = JSON.parse(invite.config_json);
-  const ext = (file.type.split("/")[1] || (isMusic ? "mp3" : "jpg"))
+
+  // Optional `replace`: the URL of a photo already in this list slot, swapped
+  // in place for the new upload (the editor's re-crop) so it keeps its
+  // position and caption.
+  const replace = String(form.get("replace") || "");
+  if (replace) {
+    const current = PHOTO_LISTS[slot] && config[PHOTO_LISTS[slot].key];
+    if (!Array.isArray(current) || !current.includes(replace)) {
+      return json({ error: "That photo is no longer in your invitation — reload and try again." }, 400);
+    }
+  }
+
+  // Common audio subtypes don't match their file extensions.
+  const AUDIO_EXT = { mpeg: "mp3", "x-m4a": "m4a", mp4: "m4a", "x-wav": "wav" };
+  const subtype = file.type.split("/")[1] || "";
+  const ext = ((isMusic && AUDIO_EXT[subtype]) || subtype || (isMusic ? "mp3" : "jpg"))
     .replace(/[^a-z0-9]/gi, "").slice(0, 8) || (isMusic ? "mp3" : "jpg");
   // Single-file slots share one shape: fresh key each upload, old object
   // dropped. /photos/ is served `immutable`, so reusing a fixed key left
@@ -1094,14 +1327,14 @@ async function myInvitePhotoUpload(request, env, url) {
 
   if (SINGLE[slot]) {
     key = `${invite.slug}/${slot}-${randHex(6)}.${ext}`;
-    const oldKey = photoUrlToKey(url.origin, config[SINGLE[slot]]);
-    if (oldKey && oldKey !== key) await env.PHOTOS.delete(oldKey).catch(() => {});
+    await deletePhotoUnlessShared(env, url.origin, invite.slug, config[SINGLE[slot]]);
   } else {
-    const gallery = Array.isArray(config.gallery) ? config.gallery : [];
-    if (gallery.length >= MAX_GALLERY_PHOTOS) {
-      return json({ error: `Gallery is full (${MAX_GALLERY_PHOTOS} photos max) — remove one first.` }, 400);
+    const list = PHOTO_LISTS[slot];
+    const photos = Array.isArray(config[list.key]) ? config[list.key] : [];
+    if (!replace && photos.length >= list.max) {
+      return json({ error: `${list.label} is full (${list.max} photos max) — remove one first.` }, 400);
     }
-    key = `${invite.slug}/gallery/${randHex(6)}.${ext}`;
+    key = `${invite.slug}/${list.dir}/${randHex(6)}.${ext}`;
   }
 
   await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
@@ -1109,13 +1342,93 @@ async function myInvitePhotoUpload(request, env, url) {
 
   if (SINGLE[slot]) {
     config[SINGLE[slot]] = photoUrl;
+  } else if (replace) {
+    const listKey = PHOTO_LISTS[slot].key;
+    config[listKey] = config[listKey].map((u) => (u === replace ? photoUrl : u));
+    if (config.galleryCaptions && config.galleryCaptions[replace]) {
+      config.galleryCaptions[photoUrl] = config.galleryCaptions[replace];
+      delete config.galleryCaptions[replace];
+    }
   } else {
-    config.gallery = [...(Array.isArray(config.gallery) ? config.gallery : []), photoUrl];
+    const listKey = PHOTO_LISTS[slot].key;
+    config[listKey] = [...(Array.isArray(config[listKey]) ? config[listKey] : []), photoUrl];
   }
   await env.DB.prepare("UPDATE invites SET config_json = ? WHERE slug = ?")
     .bind(JSON.stringify(config), invite.slug).run();
+  // After the config write, so a failed write never leaves it pointing at a
+  // deleted file.
+  if (replace) await deletePhotoUnlessShared(env, url.origin, invite.slug, replace);
 
   return json({ ok: true, url: photoUrl, config });
+}
+
+// Drops a photo's R2 object unless another invitation still shows it — a
+// cloned invitation (clone-invite.sh, e.g. one per wedding date) shares its
+// photos with the original.
+async function deletePhotoUnlessShared(env, origin, slug, photoUrl) {
+  const key = photoUrlToKey(origin, photoUrl);
+  if (!key) return;
+  const shared = await env.DB.prepare(
+    "SELECT 1 FROM invites WHERE slug != ? AND instr(config_json, ?) > 0 LIMIT 1"
+  ).bind(slug, photoUrl).first();
+  if (!shared) await env.PHOTOS.delete(key).catch(() => {});
+}
+
+// POST /api/my-invite/photo/order — { slot: "gallery"|"prewedding", urls }.
+// Saves a new order for a photo list. `urls` must be exactly the photos
+// already in the list, just rearranged — never a way to add or drop one.
+async function myInvitePhotoOrder(request, env) {
+  const orderId = await readSession(env, request);
+  if (!orderId) return json({ error: "Please sign in again." }, 401);
+  const { order, invite } = await orderById(env, orderId);
+  if (!order || !invite) return json({ error: "Invitation not found" }, 404);
+
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const list = PHOTO_LISTS[String(body.slot || "")];
+  if (!list) return json({ error: "Unknown photo list" }, 400);
+
+  const config = JSON.parse(invite.config_json);
+  const current = Array.isArray(config[list.key]) ? config[list.key] : [];
+  const urls = Array.isArray(body.urls) ? body.urls.map(String) : [];
+  const same = urls.length === current.length && new Set(urls).size === urls.length &&
+    urls.every((u) => current.includes(u));
+  if (!same) return json({ error: "Your photos changed — reload and try again." }, 409);
+
+  config[list.key] = urls;
+  await env.DB.prepare("UPDATE invites SET config_json = ? WHERE slug = ?")
+    .bind(JSON.stringify(config), invite.slug).run();
+  return json({ ok: true });
+}
+
+// GET /api/my-invite/wishes — every wish on the signed-in couple's
+// invitation, newest first, with ids so the editor can remove them.
+async function myInviteWishes(request, env) {
+  const orderId = await readSession(env, request);
+  if (!orderId) return json({ error: "Please sign in again." }, 401);
+  const { invite } = await orderById(env, orderId);
+  if (!invite) return json({ error: "Invitation not found" }, 404);
+  const { results } = await env.DB.prepare(
+    "SELECT id, who, message, created_at FROM wishes WHERE slug = ? ORDER BY id DESC LIMIT 500"
+  ).bind(invite.slug).all();
+  return json({ ok: true, wishes: results });
+}
+
+// POST /api/my-invite/wish/delete — { id }. Permanently removes one wish;
+// the slug in the WHERE keeps a couple to their own invitation's wishes.
+async function myInviteWishDelete(request, env) {
+  const orderId = await readSession(env, request);
+  if (!orderId) return json({ error: "Please sign in again." }, 401);
+  const { invite } = await orderById(env, orderId);
+  if (!invite) return json({ error: "Invitation not found" }, 404);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const id = parseInt(body.id, 10);
+  if (!id) return json({ error: "Which wish?" }, 400);
+  const res = await env.DB.prepare("DELETE FROM wishes WHERE id = ? AND slug = ?")
+    .bind(id, invite.slug).run();
+  if (!res.meta.changes) return json({ error: "That wish was already removed." }, 404);
+  return json({ ok: true });
 }
 
 // POST /api/my-invite/photo/delete — { url } (session-authenticated).
@@ -1139,7 +1452,8 @@ async function myInvitePhotoDelete(request, env, url) {
     config.heroImage, config.storyImage, config.musicUrl,
     config.groomImage, config.brideImage, config.animeImage,
     config.groomNowImage, config.brideNowImage,
-  ].concat(Array.isArray(config.gallery) ? config.gallery : []);
+  ].concat(Array.isArray(config.gallery) ? config.gallery : [],
+    Array.isArray(config.preWedding) ? config.preWedding : []);
   if (!key || !owned.includes(photoUrl)) return json({ error: "Invalid photo" }, 400);
 
   if (config.heroImage === photoUrl) {
@@ -1158,12 +1472,14 @@ async function myInvitePhotoDelete(request, env, url) {
     delete config.groomNowImage;
   } else if (config.brideNowImage === photoUrl) {
     delete config.brideNowImage;
+  } else if (Array.isArray(config.preWedding) && config.preWedding.includes(photoUrl)) {
+    config.preWedding = config.preWedding.filter((u) => u !== photoUrl);
   } else if (Array.isArray(config.gallery)) {
     config.gallery = config.gallery.filter((u) => u !== photoUrl);
     if (config.galleryCaptions) delete config.galleryCaptions[photoUrl];
   }
 
-  await env.PHOTOS.delete(key).catch(() => {});
+  await deletePhotoUnlessShared(env, url.origin, invite.slug, photoUrl);
   await env.DB.prepare("UPDATE invites SET config_json = ? WHERE slug = ?")
     .bind(JSON.stringify(config), invite.slug).run();
 
@@ -1172,12 +1488,45 @@ async function myInvitePhotoDelete(request, env, url) {
 
 // Shared guest-list insert (admin API + couple dashboard upload).
 // Gives every guest a short code AND a pretty name URL (/i/<slug>/<name-slug>).
-async function addGuestList(env, slug, guests, origin) {
+// `keep` (optional) maps a lower-cased name to the code + link that name had
+// in the previous upload, so a re-uploaded guest keeps both — their link
+// keeps working and their RSVP (tied to the code) stays theirs. Two guests
+// with the same name are matched in order.
+async function addGuestList(env, slug, guests, origin, keep) {
   const created = [];
+  // Returning guests go in first, so they hold their old links before any new
+  // guest is given a link (a new name that slugifies the same, e.g. "Sok-Dara"
+  // next to "Sok Dara", then gets a suffix instead of taking theirs).
+  if (keep) {
+    const returning = [], fresh = [];
+    const seen = new Map();
+    for (const g of guests) {
+      const k = String(g.nameEn || "").trim().slice(0, 120).toLowerCase();
+      const n = seen.get(k) || 0;
+      seen.set(k, n + 1);
+      const list = keep.get(k);
+      (list && n < list.length && list[n].nameSlug ? returning : fresh).push(g);
+    }
+    guests = returning.concat(fresh);
+  }
   for (const g of guests) {
     const nameEn = String(g.nameEn || "").trim().slice(0, 120);
     if (!nameEn) continue;
     const nameKm = String(g.nameKm || "").trim().slice(0, 120) || null;
+    // "លោក", "Mr.", "គ្រួសារ" … — shown before the name, never in the link.
+    const prefix = String(g.prefix || "").trim().slice(0, 60) || null;
+
+    const kept = keep && (keep.get(nameEn.toLowerCase()) || []).shift();
+    if (kept && kept.nameSlug) {   // (very old rows had no name link)
+      const res = await env.DB.prepare(
+        "INSERT OR IGNORE INTO guests (code, slug, prefix, name_en, name_km, name_slug) VALUES (?, ?, ?, ?, ?, ?)"
+      ).bind(kept.code, slug, prefix, nameEn, nameKm, kept.nameSlug).run();
+      if (res.meta.changes > 0) {
+        created.push({ code: kept.code, prefix, nameEn, nameKm, nameSlug: kept.nameSlug,
+          link: `${origin}/i/${slug}/${kept.nameSlug}` });
+        continue;
+      }
+    }
 
     let nameSlug = slugify(nameEn) || `guest-${randHex(2)}`;
     const clash = await env.DB.prepare(
@@ -1189,15 +1538,46 @@ async function addGuestList(env, slug, guests, origin) {
     for (let attempt = 0; attempt < 3; attempt++) {
       code = randHex(3 + attempt);
       const res = await env.DB.prepare(
-        "INSERT OR IGNORE INTO guests (code, slug, name_en, name_km, name_slug) VALUES (?, ?, ?, ?, ?)"
-      ).bind(code, slug, nameEn, nameKm, nameSlug).run();
+        "INSERT OR IGNORE INTO guests (code, slug, prefix, name_en, name_km, name_slug) VALUES (?, ?, ?, ?, ?, ?)"
+      ).bind(code, slug, prefix, nameEn, nameKm, nameSlug).run();
       if (res.meta.changes > 0) break;
       code = null;
     }
     if (!code) continue;
-    created.push({ code, nameEn, nameKm, nameSlug, link: `${origin}/i/${slug}/${nameSlug}` });
+    created.push({ code, prefix, nameEn, nameKm, nameSlug, link: `${origin}/i/${slug}/${nameSlug}` });
   }
   return created;
+}
+
+// Couples remove a guest's wish from the dashboard (X-Dash-Key auth):
+// { slug, id }. The slug in the WHERE keeps a key to its own invitation.
+async function dashWishDelete(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const slug = String(body.slug || "");
+  const invite = await getInvite(env, slug);
+  const key = request.headers.get("X-Dash-Key") || "";
+  if (!invite || !key || key !== invite.dash_key) return json({ error: "Unauthorized" }, 401);
+  const id = parseInt(body.id, 10);
+  if (!id) return json({ error: "Which wish?" }, 400);
+  const res = await env.DB.prepare("DELETE FROM wishes WHERE id = ? AND slug = ?").bind(id, slug).run();
+  if (!res.meta.changes) return json({ error: "That wish was already removed." }, 404);
+  return json({ ok: true });
+}
+
+// Couples remove an RSVP from the dashboard (X-Dash-Key auth): { slug, id }.
+async function dashRsvpDelete(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const slug = String(body.slug || "");
+  const invite = await getInvite(env, slug);
+  const key = request.headers.get("X-Dash-Key") || "";
+  if (!invite || !key || key !== invite.dash_key) return json({ error: "Unauthorized" }, 401);
+  const id = parseInt(body.id, 10);
+  if (!id) return json({ error: "Which reply?" }, 400);
+  const res = await env.DB.prepare("DELETE FROM rsvps WHERE id = ? AND slug = ?").bind(id, slug).run();
+  if (!res.meta.changes) return json({ error: "That reply was already removed." }, 404);
+  return json({ ok: true });
 }
 
 // Couples add their own guest list from the dashboard (X-Dash-Key auth).
@@ -1216,15 +1596,22 @@ async function coupleAddGuests(request, env, url) {
   // Each upload is the complete list, so the previous one is cleared first.
   // Re-uploading a corrected spreadsheet otherwise piled duplicates on top,
   // and every clash gained a "-a3" suffix that broke the tidy name links.
-  // RSVPs are deliberately left alone: they carry the guest's typed name, so
-  // a reply survives its guest row being replaced.
-  const prior = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM guests WHERE slug = ?"
-  ).bind(slug).first();
+  // Guests still on the list keep their code and link (matched by name), so
+  // links already sent keep working and RSVPs stay attached to their guest;
+  // RSVPs and wishes themselves are never touched here.
+  const { results: priorRows } = await env.DB.prepare(
+    "SELECT code, name_en, name_slug FROM guests WHERE slug = ? ORDER BY rowid"
+  ).bind(slug).all();
+  const keep = new Map();
+  for (const r of priorRows) {
+    const k = String(r.name_en || "").trim().toLowerCase();
+    if (!keep.has(k)) keep.set(k, []);
+    keep.get(k).push({ code: r.code, nameSlug: r.name_slug });
+  }
   await env.DB.prepare("DELETE FROM guests WHERE slug = ?").bind(slug).run();
 
-  const created = await addGuestList(env, slug, guests, url.origin);
-  return json({ ok: true, replaced: prior ? prior.n : 0, guests: created });
+  const created = await addGuestList(env, slug, guests, url.origin, keep);
+  return json({ ok: true, replaced: priorRows.length, guests: created });
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -1411,7 +1798,7 @@ async function handleAdmin(request, env, url) {
     return json({ ok: true, ...result });
   }
 
-  // Bulk-add personalized guest links: { slug, guests: [{ nameEn, nameKm? }] }
+  // Bulk-add personalized guest links: { slug, guests: [{ prefix?, nameEn, nameKm? }] }
   if (request.method === "POST" && url.pathname === "/api/admin/guests") {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
@@ -1460,17 +1847,26 @@ async function serveDashboard(request, env, url) {
     return new Response("Not found", { status: 404 });
   }
 
-  const [{ results: rsvps }, { results: wishes }, { results: guests }] = await Promise.all([
-    env.DB.prepare("SELECT name, attending, party_size, message, guest_code, created_at FROM rsvps WHERE slug = ? ORDER BY id DESC").bind(slug).all(),
-    env.DB.prepare("SELECT who, message, created_at FROM wishes WHERE slug = ? ORDER BY id DESC LIMIT 200").bind(slug).all(),
-    env.DB.prepare("SELECT code, name_en, name_km, name_slug FROM guests WHERE slug = ? ORDER BY name_en").bind(slug).all(),
+  // totalVisits() swallows its own errors: the counter is the newest table
+  // here, and a dashboard that 500s because a migration hasn't been applied
+  // yet would cost the couple their RSVPs, guest links and wishes over a
+  // number. Everything else is load-bearing and is allowed to fail loudly.
+  const [{ results: rsvps }, { results: wishes }, { results: guests }, totalViews] = await Promise.all([
+    env.DB.prepare("SELECT id, name, status, attending, party_size, part, message, guest_code, created_at, updated_at FROM rsvps WHERE slug = ? ORDER BY COALESCE(updated_at, created_at) DESC").bind(slug).all(),
+    env.DB.prepare("SELECT id, who, message, created_at FROM wishes WHERE slug = ? ORDER BY id DESC LIMIT 200").bind(slug).all(),
+    env.DB.prepare("SELECT code, prefix, name_en, name_km, name_slug FROM guests WHERE slug = ? ORDER BY name_en").bind(slug).all(),
+    totalVisits(env, slug),
   ]);
+
+  // Rows from before the three-answer RSVP have no status; read `attending`.
+  for (const r of rsvps) r.status = r.status || (r.attending ? "yes" : "no");
 
   if (wantsCsv) {
     const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const lines = ["name,attending,party_size,message,created_at"];
+    const lines = ["name,reply,people,part,message,replied_at"];
     for (const r of rsvps) {
-      lines.push([csvEsc(r.name), r.attending ? "yes" : "no", r.party_size, csvEsc(r.message), r.created_at].join(","));
+      lines.push([csvEsc(r.name), r.status, r.status === "yes" ? r.party_size : "",
+        r.part || "", csvEsc(r.message), r.updated_at || r.created_at].join(","));
     }
     return new Response(lines.join("\n"), {
       headers: {
@@ -1481,9 +1877,17 @@ async function serveDashboard(request, env, url) {
   }
 
   const config = JSON.parse(invite.config_json);
-  const accepted = rsvps.filter((r) => r.attending);
-  const declined = rsvps.filter((r) => !r.attending);
-  const headcount = accepted.reduce((n, r) => n + (r.party_size || 1), 0);
+  const accepted = rsvps.filter((r) => r.status === "yes");
+  const maybe = rsvps.filter((r) => r.status === "maybe");
+  const declined = rsvps.filter((r) => r.status === "no");
+  const people = (rows) => rows.reduce((n, r) => n + (r.party_size || 1), 0);
+  const headcount = people(accepted);
+  // Per part of the day; "both" counts towards each. Replies that didn't say
+  // which part are left out of both, so these can add up to less than headcount.
+  const morningCount = people(accepted.filter((r) => r.part === "morning" || r.part === "both"));
+  const eveningCount = people(accepted.filter((r) => r.part === "evening" || r.part === "both"));
+  const repliedCodes = new Set(rsvps.map((r) => r.guest_code).filter(Boolean));
+  const notReplied = guests.filter((g) => !repliedCodes.has(g.code));
   const inviteUrl = `${url.origin}/i/${slug}/`;
   const qr = (data, size) =>
     `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(data)}`;
@@ -1491,23 +1895,30 @@ async function serveDashboard(request, env, url) {
   const guestLink = (g) => g.name_slug ? `${inviteUrl}${g.name_slug}` : `${inviteUrl}?g=${g.code}`;
   const guestRows = guests.map((g) => `
       <tr>
-        <td>${esc(g.name_en)}${g.name_km ? `<br><span class="km">${esc(g.name_km)}</span>` : ""}</td>
+        <td>${g.prefix ? `${esc(g.prefix)} ` : ""}${esc(g.name_en)}${g.name_km ? `<br><span class="km">${esc(g.name_km)}</span>` : ""}</td>
         <td><code>${esc(guestLink(g))}</code></td>
         <td><button onclick="navigator.clipboard.writeText('${esc(guestLink(g))}');this.textContent='✓'">Copy</button>
             <a href="${qr(guestLink(g), 300)}" target="_blank">QR</a></td>
       </tr>`).join("");
 
+  const REPLY = { yes: "💍 Attending", maybe: "🤔 Not sure", no: "🙏 Can't come" };
+  const PART = { morning: "Morning", evening: "Evening", both: "Both" };
   const rsvpRows = rsvps.map((r) => `
-      <tr class="${r.attending ? "yes" : "no"}">
+      <tr class="${r.status}" data-id="${Number(r.id)}">
         <td>${esc(r.name)}</td>
-        <td>${r.attending ? "✅ Accepts" : "🙏 Declines"}</td>
-        <td>${r.attending ? r.party_size : "—"}</td>
+        <td>${REPLY[r.status] || esc(r.status)}</td>
+        <td>${r.status === "yes" ? r.party_size : "—"}</td>
+        <td>${r.status === "yes" ? (PART[r.part] || "—") : "—"}</td>
         <td>${esc(r.message ?? "")}</td>
-        <td class="dim">${esc((r.created_at || "").slice(0, 16))}</td>
+        <td class="dim"><span class="when" data-at="${esc(r.updated_at || r.created_at)}"></span></td>
+        <td><button class="rsvp-del" type="button">Delete</button></td>
       </tr>`).join("");
+  const notRepliedList = notReplied.map((g) =>
+    `<li>${g.prefix ? `${esc(g.prefix)} ` : ""}${esc(g.name_en)}</li>`).join("");
 
   const wishItems = wishes.map((w) => `
-      <div class="wish"><p>${esc(w.message)}</p><div class="who">— ${esc(w.who)}</div></div>`).join("");
+      <div class="wish" data-id="${Number(w.id)}"><button class="wish-del" type="button">Delete · លុប</button>
+        <p>${esc(w.message)}</p><div class="who">— ${esc(w.who)} · <span class="when" data-at="${esc(w.created_at)}"></span></div></div>`).join("");
 
   const html = `<!DOCTYPE html>
 <html lang="en"><head>
@@ -1533,6 +1944,12 @@ async function serveDashboard(request, env, url) {
   th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;}
   th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);background:#fafcfe;}
   tr.no td{opacity:.6;}
+  tr.maybe td{background:#fffaf0;}
+  .rsvp-del{padding:4px 10px;font-size:11px;color:#b4483c;border-color:#e3b7b0;}
+  .rsvp-del:hover{background:#b4483c;color:#fff;}
+  .pending{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;}
+  .pending summary{cursor:pointer;color:var(--sub);}
+  .pending ul{margin:10px 0 0;padding-left:20px;columns:2;font-size:14px;}
   td code{font-size:12px;}
   .dim{color:var(--sub);font-size:12px;white-space:nowrap;}
   button{cursor:pointer;border:1px solid var(--deep);background:#fff;color:var(--deep);border-radius:100px;padding:4px 12px;font-family:inherit;}
@@ -1540,6 +1957,11 @@ async function serveDashboard(request, env, url) {
   .wish{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px;}
   .wish p{margin:0 0 6px;}
   .wish .who{color:var(--sub);font-size:13px;}
+  .wish{position:relative;padding-right:96px;}
+  .wish .wish-del{position:absolute;top:12px;right:12px;margin:0;padding:5px 11px;font-size:11px;
+    background:#fff;color:#b4483c;border:1px solid #e3b7b0;border-radius:100px;cursor:pointer;}
+  .wish .wish-del:hover{background:#b4483c;color:#fff;}
+  .wish .wish-del:disabled{opacity:.5;}
   .empty{color:var(--sub);font-style:italic;}
   .scroll{overflow-x:auto;}
 </style></head><body><div class="wrap">
@@ -1547,9 +1969,14 @@ async function serveDashboard(request, env, url) {
   <div class="sub">${esc(config.dateDisplay || config.dateISO || "")} · ${esc(config.venueName || "")}</div>
 
   <div class="tiles">
-    <div class="tile"><div class="n">${headcount}</div><div class="l">Guests coming</div></div>
-    <div class="tile"><div class="n">${accepted.length}</div><div class="l">Accepted</div></div>
-    <div class="tile"><div class="n">${declined.length}</div><div class="l">Declined</div></div>
+    <div class="tile"><div class="n">${totalViews}</div><div class="l">Times opened</div></div>
+    <div class="tile"><div class="n">${headcount}</div><div class="l">People coming</div></div>
+    <div class="tile"><div class="n">${morningCount}</div><div class="l">Morning</div></div>
+    <div class="tile"><div class="n">${eveningCount}</div><div class="l">Evening</div></div>
+    <div class="tile"><div class="n">${accepted.length}</div><div class="l">Attending replies</div></div>
+    <div class="tile"><div class="n">${maybe.length}</div><div class="l">Not sure</div></div>
+    <div class="tile"><div class="n">${declined.length}</div><div class="l">Can't come</div></div>
+    ${guests.length ? `<div class="tile"><div class="n">${notReplied.length}</div><div class="l">Not replied</div></div>` : ""}
     <div class="tile"><div class="n">${wishes.length}</div><div class="l">Wishes</div></div>
   </div>
 
@@ -1565,14 +1992,18 @@ async function serveDashboard(request, env, url) {
 
   <h2>RSVPs (${rsvps.length}) — <a href="/dash/${esc(slug)}/rsvps.csv?key=${esc(key)}">export CSV</a></h2>
   <div class="scroll">
-  ${rsvps.length ? `<table><tr><th>Name</th><th>Reply</th><th>Party</th><th>Message</th><th>When</th></tr>${rsvpRows}</table>` : `<p class="empty">No RSVPs yet — share your link!</p>`}
+  ${rsvps.length ? `<table><tr><th>Name</th><th>Reply</th><th>People</th><th>Part</th><th>Note</th><th>When</th><th></th></tr>${rsvpRows}</table>` : `<p class="empty">No RSVPs yet — share your link!</p>`}
   </div>
+  ${notReplied.length ? `<details class="pending"><summary>Not replied yet (${notReplied.length}) — guests from your list</summary>
+    <ul>${notRepliedList}</ul></details>` : ""}
 
   <h2>Personalized guest links (${guests.length})</h2>
   <div class="sharebox" style="display:block">
     <p style="margin:0 0 10px">Upload your guest list — Excel (.xlsx) or CSV, one guest per row:
-      <b>column A</b> = the guest's name, exactly as it should be greeted.
-      Each guest gets their own link like <code>${esc(inviteUrl)}sok-dara</code>.</p>
+      <b>column A</b> = how to address them (លោក, លោកស្រី, Mr., គ្រួសារ …),
+      <b>column B</b> = the guest's name. The greeting shows both
+      (<i>លោក សុខ ដារ៉ា</i>); the link uses the name only, like
+      <code>${esc(inviteUrl)}sok-dara</code>. Column A may be left empty.</p>
     <p style="margin:0 0 10px;color:#8a7a72;font-size:.85rem">
       Uploading <b>replaces</b> your whole guest list — send the complete
       spreadsheet each time. Replies already received are kept.</p>
@@ -1595,6 +2026,49 @@ async function serveDashboard(request, env, url) {
   var btn = document.getElementById('guestUploadBtn');
   var msg = document.getElementById('guestUploadMsg');
 
+  // Wishes: local date/time, and a delete button on each.
+  document.querySelectorAll('.when').forEach(function (el) {
+    var d = new Date(String(el.dataset.at || '').replace(' ', 'T') + 'Z');
+    if (!isNaN(d)) el.textContent = d.toLocaleString('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+  });
+  document.addEventListener('click', function (e) {
+    var rdel = e.target.closest && e.target.closest('.rsvp-del');
+    if (!rdel) return;
+    var tr = rdel.closest('tr');
+    if (!confirm('Delete this RSVP? It cannot be undone. — លុបការឆ្លើយតបនេះមែនទេ?')) return;
+    rdel.disabled = true;
+    fetch('/api/dash/rsvp/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Dash-Key': dashKey },
+      body: JSON.stringify({ slug: slug, id: Number(tr.dataset.id) }),
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.d.error || 'Could not delete');
+        location.reload(); // counts at the top change too
+      })
+      .catch(function (err) { rdel.disabled = false; alert(err.message); });
+  });
+  document.addEventListener('click', function (e) {
+    var del = e.target.closest && e.target.closest('.wish-del');
+    if (!del) return;
+    var row = del.closest('.wish');
+    if (!confirm('Delete this wish? It cannot be undone. — លុបពរនេះមែនទេ?')) return;
+    del.disabled = true;
+    fetch('/api/dash/wish/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Dash-Key': dashKey },
+      body: JSON.stringify({ slug: slug, id: Number(row.dataset.id) }),
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.d.error || 'Could not delete');
+        row.remove();
+      })
+      .catch(function (err) { del.disabled = false; alert(err.message); });
+  });
+
   btn.addEventListener('click', function () {
     var file = document.getElementById('guestFile').files[0];
     if (!file) { msg.textContent = 'Choose a file first.'; return; }
@@ -1612,10 +2086,18 @@ async function serveDashboard(request, env, url) {
         msg.textContent = 'Could not read that file — please upload .xlsx or .csv';
         return;
       }
+      // A = prefix, B = name. A sheet with names in A only (the old
+      // one-column layout) still works: a row without B is all name.
       var guests = rows
-        .map(function (r) { return { nameEn: String(r[0] || '').trim() }; })
-        .filter(function (g) { return g.nameEn && !/^(name|guest|no\\.?|#)$/i.test(g.nameEn); });
-      if (!guests.length) { btn.disabled = false; msg.textContent = 'No names found in column A.'; return; }
+        .map(function (r) {
+          var a = String(r[0] == null ? '' : r[0]).trim();
+          var b = String(r[1] == null ? '' : r[1]).trim();
+          return b ? { prefix: a, nameEn: b } : { prefix: '', nameEn: a };
+        })
+        .filter(function (g) {
+          return g.nameEn && !/^(name|names|guest|guests|no\\.?|#|ឈ្មោះ)$/i.test(g.nameEn);
+        });
+      if (!guests.length) { btn.disabled = false; msg.textContent = 'No names found in column B.'; return; }
 
       msg.textContent = 'Uploading ' + guests.length + ' guests…';
       fetch('/api/guests', {
