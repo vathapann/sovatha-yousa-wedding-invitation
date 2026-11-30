@@ -84,6 +84,29 @@
     },
   };
 
+  // Khmer faces for bilingual templates (classic-elegance), applied by
+  // overriding the template's --km (headings, names, script lines) and
+  // --km-sans (body) variables. "classic" = the template's own Noto pair.
+  var KM_FONTS = {
+    classic: null,
+    traditional: { css: 'Moul&family=Battambang:wght@400;700', heading: '"Moul"', body: '"Battambang"' },
+    elegant: { css: 'Hanuman:wght@400;700', heading: '"Hanuman"', body: '"Hanuman"' },
+    soft: { css: 'Bokor&family=Kantumruy+Pro:wght@400;500;600', heading: '"Bokor"', body: '"Kantumruy Pro"' },
+    bold: { css: 'Koulen&family=Kantumruy+Pro:wght@400;500;600', heading: '"Koulen"', body: '"Kantumruy Pro"' },
+  };
+
+  function loadFont(id, css) {
+    var link = document.getElementById(id);
+    var href = 'https://fonts.googleapis.com/css2?family=' + css + '&display=swap';
+    if (!link) {
+      link = document.createElement('link');
+      link.id = id;
+      link.rel = 'stylesheet';
+      document.head.appendChild(link);
+    }
+    if (link.href !== href) link.href = href;
+  }
+
   function hexShade(hex, amount) {
     var m = /^#([0-9a-f]{6})$/i.exec(hex || '');
     if (!m) return hex;
@@ -105,19 +128,21 @@
 
     var pair = FONT_PAIRS[style.fontPair];
     if (pair) {
-      var id = 'ivFontPair';
-      var link = document.getElementById(id);
-      var href = 'https://fonts.googleapis.com/css2?family=' + pair.css + '&display=swap';
-      if (!link) {
-        link = document.createElement('link');
-        link.id = id;
-        link.rel = 'stylesheet';
-        document.head.appendChild(link);
-      }
-      if (link.href !== href) link.href = href;
-      css += 'body,.invite,p,input,textarea,button{font-family:' + pair.body + ',sans-serif;}' +
+      loadFont('ivFontPair', pair.css);
+      // These Latin faces have no Khmer glyphs, and the !important below
+      // outranks a template's Khmer rules — so name the Khmer face next in
+      // the stack, or Khmer text falls through to whatever the phone has.
+      css += 'body,.invite,p,input,textarea,button{font-family:' + pair.body +
+        ',var(--km-sans,"Noto Sans Khmer"),sans-serif;}' +
         'h1,h2,h3,.n,.names,.amp,.script,.quote,.big,.num,.time,.t,.iv-h2,.hero-date,.when' +
-        '{font-family:' + pair.heading + ' !important;}';
+        '{font-family:' + pair.heading + ',var(--km,"Noto Serif Khmer") !important;}';
+    }
+
+    var km = KM_FONTS[style.kmFont];
+    if (km) {
+      loadFont('ivKmFont', km.css);
+      css += ':root{--km:' + km.heading + ',"Noto Serif Khmer",serif;' +
+        '--km-sans:' + km.body + ',"Noto Sans Khmer",sans-serif;}';
     }
 
     var fs = parseFloat(style.fontScale);
@@ -153,14 +178,27 @@
     hydrateVenueMap();
     if (Array.isArray(INV.schedule) && INV.schedule.length) hydrateSchedule(INV.schedule);
     if (Array.isArray(INV.gallery) && INV.gallery.length) hydrateGallery(INV.gallery);
+    if (!isClassic) hydratePreWedding(INV.preWedding);
+    hydrateBilingual();
+    initLangToggle();
     injectStyles();
     injectMusic();
+    if (!isClassic) initCurtain();
     greetGuest();
+    // Guestbook, RSVP, Get in touch and the photo viewer, on templates that
+    // carry their markup (sakura-romance); classic-elegance has its own.
+    if (!isClassic) {
+      initWishWall();
+      initRsvpForm();
+      renderContactCards(INV.contacts);
+      initLightbox();
+    }
     // RSVP + wishes section removed at the couple's request. Restore by
     // re-enabling this line; injectRsvpSection() is left intact below.
     // if (!document.getElementById('rsvpForm')) injectRsvpSection();
     injectGiftSection();
     injectActionBar();
+    injectViewCount();
     pointRsvpLinks();
     applyCustomStyle(INV.style);
   });
@@ -227,6 +265,9 @@
     hydrateFront();
     hydrateVenueMap();
     if (Array.isArray(d.gallery)) hydrateGallery(d.gallery);
+    if (Array.isArray(d.preWedding)) { INV.preWedding = d.preWedding; hydratePreWedding(d.preWedding); }
+    if (Array.isArray(d.contacts)) renderContactCards(d.contacts);
+    hydrateBilingual();
   }
 
   /* ── Order-of-the-day schedule (couple's custom event list) ──
@@ -246,12 +287,108 @@
     var rows = $$('.schedule .row');
     if (!rows.length) return;
     var container = rows[0].parentNode;
+    // Keep the template's own timeline marker (sakura's little heart) rather
+    // than an empty dot.
+    var dotEl = rows[0].querySelector('.dot');
+    var dot = dotEl ? dotEl.innerHTML : '';
     container.innerHTML = items.map(function (it) {
       return '<div class="row"><div class="time' + kmClass(it.time) + '">' + esc(it.time) + '</div>' +
-        '<div class="body"><div class="dot"></div>' +
+        '<div class="body"><div class="dot">' + dot + '</div>' +
         '<div class="t' + kmClass(it.title) + '">' + esc(it.title) + '</div>' +
         '<div class="d' + kmClass(it.desc) + '">' + esc(it.desc) + '</div></div></div>';
     }).join('');
+    // Bilingual templates: rows with Khmer swap along with the language switch.
+    if (!isBilingual()) return;
+    $$('.schedule .row').forEach(function (row, i) {
+      var it = items[i] || {};
+      if (!(it.timeKm || it.titleKm || it.descKm)) return;
+      biSet(row.querySelector('.time'), esc(it.time), esc(it.timeKm || it.time));
+      biSet(row.querySelector('.t'), esc(it.title), esc(it.titleKm || it.title));
+      biSet(row.querySelector('.d'), esc(it.desc), esc(it.descKm || ''), true);
+    });
+  }
+
+  /* ── Language switch for bilingual templates other than classic ──
+       classic-elegance has its own (#langToggle, handled by its script.js).
+       Others opt in by shipping a #ivLang button and data-en/data-km on their
+       fixed copy; the couple's own text gets both languages here, after the
+       generic hydration has written the English. Same rule as classic: only
+       elements that really have a Khmer version carry the attributes, so
+       anything else stays as typed in either language. */
+  function isBilingual() {
+    return !isClassic && !!document.getElementById('ivLang');
+  }
+
+  // allowEmptyKm: a blank Khmer value stays blank (an optional description)
+  // instead of falling back to the English.
+  function biSet(el, enHtml, kmHtml, allowEmptyKm) {
+    if (!el || !enHtml) return;
+    el.setAttribute('data-en', enHtml);
+    el.setAttribute('data-km', kmHtml || (allowEmptyKm ? '' : enHtml));
+  }
+
+  function savedLang() {
+    try { return localStorage.getItem('lang') === 'km' ? 'km' : 'en'; } catch (e) { return 'en'; }
+  }
+
+  function applyLang(lang) {
+    document.documentElement.lang = lang;
+    document.body.classList.toggle('km', lang === 'km');
+    $$('[data-en]').forEach(function (el) {
+      var v = el.getAttribute('data-' + lang);
+      if (v !== null) el.innerHTML = v;
+    });
+    var btn = document.getElementById('ivLang');
+    if (btn) btn.textContent = lang === 'km' ? 'English' : 'ខ្មែរ';
+    try { localStorage.setItem('lang', lang); } catch (e) { /* private mode */ }
+  }
+
+  function hydrateBilingual() {
+    if (!isBilingual()) return;
+    var kmA = INV.coupleAKm || A;
+    var kmB = INV.coupleBKm || B;
+    var names = $$('.hero .n');
+    if (names.length >= 2 && A && B) {
+      biSet(names[0], esc(A), esc(kmA));
+      biSet(names[1], esc(B), esc(kmB));
+    }
+    if (both) $$('.footer .names').forEach(function (el) { biSet(el, esc(both), esc(kmA + ' & ' + kmB)); });
+    if (INV.dateDisplay) {
+      $$('.hero .date, .footer .date').forEach(function (el) {
+        biSet(el, esc(INV.dateDisplay), esc(toKmDigits(INV.dateDisplay)));
+      });
+    }
+    applyLang(document.documentElement.lang === 'km' || savedLang() === 'km' ? 'km' : 'en');
+  }
+
+  function initLangToggle() {
+    var btn = document.getElementById('ivLang');
+    if (!btn || !isBilingual()) return;
+    btn.addEventListener('click', function () {
+      applyLang(document.documentElement.lang === 'km' ? 'en' : 'km');
+    });
+  }
+
+  /* ── Pre-wedding photos (templates other than classic) ────────
+       Same contract as classic-elegance's renderPreWedding(): #prewedding
+       ships empty .pw-item frames as a "coming soon" skeleton; uploads rebuild
+       it one frame per photo, and an empty list restores the skeleton. */
+  var preWeddingSkeleton; // no initializer — see coverArtDefault
+  function hydratePreWedding(urls) {
+    var host = document.getElementById('prewedding');
+    if (!host) return;
+    if (preWeddingSkeleton === undefined) preWeddingSkeleton = host.innerHTML;
+    var soon = $('#prewedding-sec .pw-soon');
+    if (!Array.isArray(urls) || !urls.length) {
+      host.innerHTML = preWeddingSkeleton;
+      if (soon) soon.hidden = false;
+      return;
+    }
+    host.innerHTML = urls.map(function (url) {
+      return '<figure class="pw-item"><img src="' + esc(url).replace(/"/g, '&quot;') +
+        '" alt="Pre-wedding photo" loading="lazy"></figure>';
+    }).join('');
+    if (soon) soon.hidden = true;
   }
 
   /* ── Hero + gallery photos (couple's own uploads) ──────────
@@ -262,11 +399,16 @@
   // placeholder reading "your photo"; without this it stayed on screen for
   // guests, since nothing ever filled it.
   function hydrateStory(photoUrl) {
-    var frame = $('.story .frame .ph') || $('.story .frame');
+    // sakura-romance names its arched frame .frame-ph; the others use .frame.
+    var frame = $('.story .frame .ph') || $('.story .frame') ||
+      $('.story .frame-ph .ph') || $('.story .frame-ph');
     if (!frame) return;
     frame.style.backgroundImage = photoUrl ? 'url(' + JSON.stringify(photoUrl) + ')' : '';
     frame.style.backgroundSize = photoUrl ? 'cover' : '';
     frame.style.backgroundPosition = photoUrl ? 'center 38%' : '';
+    // Placeholder frames carry a "your photo" label; hide it under a real photo.
+    var label = frame.querySelector('span');
+    if (label) label.style.display = photoUrl ? 'none' : '';
   }
 
   /* ── Venue map ────────────────────────────────────────────
@@ -343,7 +485,34 @@
     }
   }
 
+  // Illustrated covers (sakura-romance) draw a stand-in couple as inline SVG
+  // in .l-couple. The couple's own cartoon (animeImage — ideally a PNG with a
+  // transparent background, so the painted hills show around them) takes its
+  // place; the original drawing is kept so removing the cartoon restores it.
+  // No initializer: ready() runs before this line executes, and "= null" here
+  // would wipe the drawing it had just saved.
+  var coverArtDefault;
+  function hydrateCoverArt() {
+    var layer = $('.l-couple');
+    if (!layer) return;
+    if (coverArtDefault === undefined) coverArtDefault = layer.innerHTML;
+    if (!INV.animeImage) {
+      if (layer.querySelector('.iv-cover-art')) layer.innerHTML = coverArtDefault;
+      return;
+    }
+    var img = layer.querySelector('.iv-cover-art');
+    if (!img) {
+      layer.innerHTML = '';
+      img = document.createElement('img');
+      img.className = 'iv-cover-art';
+      img.alt = both || 'The couple';
+      layer.appendChild(img);
+    }
+    if (img.getAttribute('src') !== INV.animeImage) img.src = INV.animeImage;
+  }
+
   function hydrateCouple() {
+    hydrateCoverArt();
     // Row 1: the two of them as babies, either side of a couple photo.
     hydrateSlotPhoto('groomPh', INV.groomImage);
     hydrateSlotPhoto('animePh', INV.animeImage);
@@ -493,8 +662,18 @@
         el.rel = 'noopener';
       });
     }
+    // Cover's small place line (sakura-romance's ".place"): the last two parts
+    // of the address — "Banteay Meanchey Province, Cambodia" — rather than the
+    // template's sample town.
+    var place = String(INV.venueAddress || '').split(/[\n,]/)
+      .map(function (s) { return s.trim(); }).filter(Boolean).slice(-2).join(', ');
+    setText('.hero .place', place || INV.venueName);
     if (INV.hashtag) setText('.footer .tag', '#' + String(INV.hashtag).replace(/^#/, ''));
+    // The footer's "RSVP by 1 October" is sample copy; without the couple's own
+    // date (and with the RSVP form switched off) it would point nowhere.
     if (INV.rsvpBy) setText('.footer .rsvp', 'RSVP by ' + INV.rsvpBy);
+    // Inline style, not [hidden]: templates give .rsvp display:inline-block.
+    else $$('.footer .rsvp').forEach(function (el) { el.style.display = 'none'; });
     if (INV.story) setStory('.story p', INV.story);
   }
 
@@ -549,6 +728,22 @@
       setBilingual('.hero-date', dots(INV.dateDisplay), dots(toKmDigits(INV.dateDisplay)));
     }
 
+    // Order-of-the-day heading ("Monday, 23 November"). The template ships a
+    // sample weekday, which is wrong for nearly every couple — build it from
+    // their own date instead.
+    var day = INV.dateISO ? new Date(INV.dateISO) : null;
+    if (day && !isNaN(day)) {
+      var WD_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      var WD_KM = ['អាទិត្យ', 'ចន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
+      var MO_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+        'August', 'September', 'October', 'November', 'December'];
+      var MO_KM = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា',
+        'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+      setBilingual('#schedule h2.title',
+        WD_EN[day.getDay()] + ', ' + day.getDate() + ' ' + MO_EN[day.getMonth()],
+        'ថ្ងៃ' + WD_KM[day.getDay()] + ' ទី' + toKmDigits(day.getDate()) + ' ខែ' + MO_KM[day.getMonth()]);
+    }
+
     var metaEn = [INV.dateDisplay, INV.venueName].filter(Boolean);
     if (metaEn.length) {
       var metaKm = [toKmDigits(INV.dateDisplay || ''), INV.venueName].filter(Boolean);
@@ -595,6 +790,7 @@
     var g = INV.guest;
     if (!g) return;
     if (document.getElementById('greeting')) return; // classic handles it
+    if (curtainShown) return;                          // the curtain greets them
 
     var chip = document.createElement('div');
     chip.className = 'iv-greet';
@@ -608,7 +804,9 @@
     //   '<span class="iv-greet-en">Dear ' + esc(g.nameEn) + '</span>';
        chip.innerHTML =
          '<span class="iv-km iv-greet-lead">សូមគោរពអញ្ជើញ</span>' +
-          '<span class="iv-km iv-greet-name">' + esc(g.nameEn) + '</span>';
+          '<span class="iv-km iv-greet-name">' +
+            (g.prefix ? '<span class="iv-greet-prefix">' + esc(g.prefix) + '</span> ' : '') +
+            esc(g.nameEn) + '</span>';
       
 
     // Land the greeting inside the template's own cover. The last resort used
@@ -625,6 +823,316 @@
     else if (wreath) wreath.insertAdjacentElement('afterbegin', chip);
     else if (heroCopy) heroCopy.insertAdjacentElement('afterbegin', chip);
     else document.body.insertAdjacentElement('afterbegin', chip);
+  }
+
+  /* ── Opening curtain (personal guest links) ─────────────────
+       Templates that ship #ivCurtain (sakura-romance) greet a named guest
+       with "Dear" + prefix and name, then Open Invitation parts the panels
+       onto the cover. classic-elegance has its own in script.js. */
+  var curtainShown;   // no initializer: ready() can run before this line
+  function initCurtain() {
+    var cur = document.getElementById('ivCurtain');
+    var g = INV.guest;
+    if (!cur || !g) return;
+    curtainShown = true;
+    var who = esc((g.prefix ? g.prefix + ' ' : '') + g.nameEn);
+    var whoKm = esc((g.prefix ? g.prefix + ' ' : '') + (g.nameKm || g.nameEn));
+    setBi(document.getElementById('ivCurDear'),
+      '<span class="lead">Dear</span><span class="name">' + who + '</span>',
+      '<span class="lead">ជូនចំពោះ</span><span class="name">' + whoKm + '</span>');
+    var couple = document.getElementById('ivCurCouple');
+    if (A && B) {
+      setBi(couple, esc(A) + ' &amp; ' + esc(B),
+        esc(INV.coupleAKm || A) + ' និង ' + esc(INV.coupleBKm || B));
+    } else couple.hidden = true;
+    // The panels show the couple's cover photo, blurred, when there is one.
+    if (INV.heroImage) cur.style.setProperty('--cur-img', 'url(' + JSON.stringify(INV.heroImage) + ')');
+    cur.hidden = false;
+    document.documentElement.classList.add('curtain-on');
+    window.scrollTo(0, 0);
+    document.getElementById('ivCurOpen').addEventListener('click', function () {
+      cur.classList.add('opening');
+      document.documentElement.classList.remove('curtain-on');
+      setTimeout(function () { cur.hidden = true; }, 2000);
+    }, { once: true });
+  }
+
+  /* ── Guestbook, RSVP, Get in touch, photo viewer ─────────────
+       The same behaviour as classic-elegance's own script.js, for templates
+       that ship the markup (ids ivWishesSec, ivRsvpSec, ivContactSec,
+       ivLightbox). Text that changes with the language carries
+       data-en/data-km, which applyLang() swaps. */
+  function curLang() { return document.documentElement.lang === 'km' ? 'km' : 'en'; }
+  function attr(s) { return esc(s).replace(/"/g, '&quot;'); }
+  function kmDigits(n) { return String(n).replace(/\d/g, function (c) { return '០១២៣៤៥៦៧៨៩'[c]; }); }
+  // Sets both languages on an element and shows the current one.
+  function setBi(el, en, km) {
+    el.setAttribute('data-en', en);
+    el.setAttribute('data-km', km);
+    el.innerHTML = curLang() === 'km' ? km : en;
+  }
+  function guestFullName() {
+    var g = INV.guest;
+    return g ? (g.prefix ? g.prefix + ' ' : '') + g.nameEn : '';
+  }
+
+  // "6 Nov 2026, 5:18 pm" / "៦ វិច្ឆិកា ២០២៦ · ម៉ោង ១៧:១៨", in the viewer's
+  // time zone. D1 stores UTC as "YYYY-MM-DD HH:MM:SS".
+  function wishWhen(at) {
+    var KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+    var d = new Date(String(at || '').replace(' ', 'T') + 'Z');
+    if (isNaN(d)) return null;
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    return {
+      en: d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }),
+      km: kmDigits(d.getDate()) + ' ' + KM_MONTHS[d.getMonth()] + ' ' + kmDigits(d.getFullYear()) +
+        ' · ម៉ោង ' + kmDigits(pad(d.getHours()) + ':' + pad(d.getMinutes())),
+    };
+  }
+
+  function initWishWall() {
+    var sec = document.getElementById('ivWishesSec');
+    if (!sec || !INV.slug) return;
+    sec.hidden = false;
+    var form = document.getElementById('ivWishForm');
+    var wall = document.getElementById('ivWishWall');
+    var errEl = document.getElementById('ivWishErr');
+    var sendBtn = document.getElementById('ivWishSend');
+    var who = form.elements.who;
+    // A personal link already knows who's writing.
+    if (INV.guest) document.getElementById('ivWishNameField').hidden = true;
+
+    function load() {
+      fetch('/api/wishes?slug=' + encodeURIComponent(INV.slug))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var list = (data && data.wishes) || [];
+          if (!list.length) {
+            wall.innerHTML = '<p class="wish-empty" data-en="No wishes yet — be the first to write one!" ' +
+              'data-km="នៅមិនទាន់មានពរ — សូមក្លាយជាអ្នកដំបូង!">' +
+              (curLang() === 'km' ? 'នៅមិនទាន់មានពរ — សូមក្លាយជាអ្នកដំបូង!' : 'No wishes yet — be the first to write one!') + '</p>';
+            return;
+          }
+          wall.innerHTML = list.map(function (w) {
+            var t = wishWhen(w.created_at);
+            return '<div class="wish-item"><p>' + esc(w.message) + '</p><div class="who">' + esc(w.who) + '</div>' +
+              (t ? '<div class="when" data-en="' + attr(t.en) + '" data-km="' + attr(t.km) + '">' +
+                esc(curLang() === 'km' ? t.km : t.en) + '</div>' : '') + '</div>';
+          }).join('');
+        })
+        .catch(function () {});
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      errEl.hidden = true;
+      var name = INV.guest ? guestFullName() : who.value.trim();
+      var message = form.elements.message.value.trim();
+      if (!name || !message) {
+        errEl.textContent = curLang() === 'km' ? 'សូមបញ្ចូលឈ្មោះ និងពាក្យជូនពររបស់អ្នក។' : 'Please add your name and your wish.';
+        errEl.hidden = false;
+        return;
+      }
+      sendBtn.disabled = true;
+      fetch('/api/wish', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: INV.slug, who: name, message: message }),
+      })
+        .then(function (r) { if (!r.ok) throw new Error(); })
+        .then(function () { form.reset(); load(); })
+        .catch(function () {
+          // Keep what they wrote so they can try again.
+          errEl.textContent = curLang() === 'km'
+            ? 'មិនអាចផ្ញើពរបានទេ — សូមព្យាយាមម្ដងទៀត។' : 'Sorry, your wish could not be sent — please try again.';
+          errEl.hidden = false;
+        })
+        .then(function () { sendBtn.disabled = false; });
+    });
+    load();
+  }
+
+  function initRsvpForm() {
+    var sec = document.getElementById('ivRsvpSec');
+    if (!sec || !INV.slug) return;
+    sec.hidden = false;
+    var form = document.getElementById('ivRsvpForm');
+    var done = document.getElementById('ivRsvpDone');
+    var doneLine = document.getElementById('ivRsvpDoneLine');
+    var coming = document.getElementById('ivRsvpComing');
+    var countEl = document.getElementById('ivRsvpCount');
+    var minus = document.getElementById('ivRsvpMinus');
+    var plus = document.getElementById('ivRsvpPlus');
+    var errEl = document.getElementById('ivRsvpErr');
+    var sendBtn = document.getElementById('ivRsvpSend');
+    var guest = INV.guest;
+    var count = 1, last = null;
+
+    if (INV.rsvpBy) {
+      var by = document.getElementById('ivRsvpBy');
+      setBi(by, 'Kindly reply by ' + esc(INV.rsvpBy), 'សូមឆ្លើយតបមុន ' + esc(INV.rsvpBy));
+      by.hidden = false;
+    }
+    if (guest) document.getElementById('ivRsvpNameField').hidden = true;
+
+    function setCount(n) {
+      count = Math.min(Math.max(n, 1), 20);
+      countEl.textContent = count;
+      minus.disabled = count <= 1;
+      plus.disabled = count >= 20;
+    }
+    minus.addEventListener('click', function () { setCount(count - 1); });
+    plus.addEventListener('click', function () { setCount(count + 1); });
+    setCount(1);
+
+    function status() { var c = form.querySelector('input[name=status]:checked'); return c ? c.value : ''; }
+    form.addEventListener('change', function (e) {
+      if (e.target.name === 'status') coming.hidden = status() !== 'yes';
+    });
+
+    var PART_EN = { morning: 'the morning ceremonies', evening: 'the evening reception', both: 'the whole day' };
+    var PART_KM = { morning: 'ពិធីពេលព្រឹក', evening: 'ពិធីជប់លៀងពេលល្ងាច', both: 'ពេញមួយថ្ងៃ' };
+    function showDone(r) {
+      var en, km;
+      if (r.status === 'yes') {
+        var n = r.partySize || 1;
+        en = 'Thank you! We can’t wait to see you — ' + n + (n === 1 ? ' person' : ' people') +
+          (r.part ? ', ' + PART_EN[r.part] : '') + '.';
+        km = 'សូមអរគុណ! យើងទន្ទឹងរង់ចាំជួបអ្នក — ' + kmDigits(n) + ' នាក់' + (r.part ? ' · ' + PART_KM[r.part] : '') + '។';
+      } else if (r.status === 'maybe') {
+        en = 'Thank you — please let us know when you’re sure.';
+        km = 'សូមអរគុណ — សូមប្រាប់យើងនៅពេលអ្នកប្រាកដ។';
+      } else {
+        en = 'We’ll miss you — thank you for letting us know.';
+        km = 'យើងនឹងនឹកអ្នក — សូមអរគុណដែលបានប្រាប់យើង។';
+      }
+      setBi(doneLine, esc(en), esc(km));
+      form.hidden = true;
+      done.hidden = false;
+    }
+    function fill(r) {
+      var st = form.querySelector('input[name=status][value="' + r.status + '"]');
+      if (st) st.checked = true;
+      coming.hidden = r.status !== 'yes';
+      setCount(r.partySize || 1);
+      var pt = r.part && form.querySelector('input[name=part][value="' + r.part + '"]');
+      if (pt) pt.checked = true;
+      form.elements.message.value = r.message || '';
+    }
+    document.getElementById('ivRsvpChange').addEventListener('click', function () {
+      if (last) fill(last);
+      done.hidden = true;
+      form.hidden = false;
+    });
+
+    if (guest) {
+      fetch('/api/rsvp?slug=' + encodeURIComponent(INV.slug) + '&g=' + encodeURIComponent(guest.code))
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.rsvp) { last = d.rsvp; showDone(d.rsvp); } })
+        .catch(function () {});
+    }
+
+    function fail(en, km) { errEl.textContent = curLang() === 'km' ? km : en; errEl.hidden = false; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      errEl.hidden = true;
+      var st = status();
+      if (!st) return fail('Please choose your answer above.', 'សូមជ្រើសរើសចម្លើយខាងលើ។');
+      var name = form.elements.name.value.trim();
+      if (!guest && !name) return fail('Please enter your name.', 'សូមបញ្ចូលឈ្មោះរបស់អ្នក។');
+      var pt = form.querySelector('input[name=part]:checked');
+      sendBtn.disabled = true;
+      fetch('/api/rsvp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: INV.slug, status: st, partySize: count, part: pt ? pt.value : null,
+          message: form.elements.message.value.trim(), name: name, guestCode: guest ? guest.code : null,
+        }),
+      })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error(); return d; }); })
+        .then(function (d) { last = d.rsvp; showDone(d.rsvp); })
+        .catch(function () {
+          fail('Sorry, your reply could not be sent — please try again.',
+            'សូមអភ័យទោស មិនអាចផ្ញើការឆ្លើយតបបានទេ — សូមព្យាយាមម្ដងទៀត។');
+        })
+        .then(function () { sendBtn.disabled = false; });
+    });
+  }
+
+  // Functions, not vars: ready() can run before this line is reached, and a
+  // var would still be undefined then (see coverArtDefault).
+  function iconPhone() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>'; }
+  function iconTelegram() { return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3l-3.3 15.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-4.9L18 6.6c.4-.3-.1-.5-.6-.2L7.4 12.7l-4.8-1.5c-1-.3-1-1 .2-1.5l18.7-7.2c.9-.3 1.6.2 1.3 1.8z"/></svg>'; }
+  // hrefs come from the Worker already vetted (tel:/https://t.me only).
+  function renderContactCards(items) {
+    var sec = document.getElementById('ivContactSec');
+    var host = document.getElementById('ivContacts');
+    if (!sec || !host) return;
+    var cards = (Array.isArray(items) ? items : []).filter(function (c) { return c && String(c.name || '').trim(); });
+    sec.hidden = !cards.length;
+    host.innerHTML = cards.map(function (c) {
+      var name = String(c.name).trim();
+      var links =
+        (c.phoneHref ? '<a href="' + attr(c.phoneHref) + '" aria-label="Call ' + attr(name) + '">' + iconPhone() + '</a>' : '') +
+        (c.telegramHref ? '<a href="' + attr(c.telegramHref) + '" target="_blank" rel="noopener" aria-label="Telegram">' + iconTelegram() + '</a>' : '');
+      return '<div class="contact-card"><div class="avatar">' + esc(name.charAt(0).toUpperCase()) + '</div>' +
+        '<h3>' + esc(name) + '</h3>' + (c.role ? '<p class="role">' + esc(c.role) + '</p>' : '') +
+        (links ? '<div class="contact-links">' + links + '</div>' : '') + '</div>';
+    }).join('');
+  }
+
+  // Tap a gallery or pre-wedding photo to view it large; ‹ › (or swipe /
+  // arrow keys) move within the section that was tapped. The list is read at
+  // tap time, since both sections are rebuilt by the editor's live preview.
+  function initLightbox() {
+    var box = document.getElementById('ivLightbox');
+    if (!box) return;
+    var img = document.getElementById('ivLbImg');
+    var countEl = document.getElementById('ivLbCount');
+    var list = [], idx = 0;
+    function bgUrl(el) {
+      var m = /url\(["']?(.*?)["']?\)/.exec(el.style.backgroundImage || '');
+      return m ? m[1] : '';
+    }
+    function show(i) {
+      if (!list.length) return;
+      idx = (i + list.length) % list.length;
+      img.src = list[idx];
+      countEl.textContent = (idx + 1) + ' / ' + list.length;
+    }
+    function open(urls, i) { list = urls; box.hidden = false; show(i); }
+    function close() { box.hidden = true; img.removeAttribute('src'); }
+
+    document.addEventListener('click', function (e) {
+      var tile = e.target.closest && e.target.closest('.gallery .grid .ph');
+      if (tile && bgUrl(tile)) {
+        var tiles = $$('.gallery .grid .ph').filter(function (t) { return bgUrl(t); });
+        open(tiles.map(bgUrl), tiles.indexOf(tile));
+        return;
+      }
+      var pw = e.target.closest && e.target.closest('.pw-item img');
+      if (pw) {
+        var imgs = $$('.pw-item img');
+        open(imgs.map(function (x) { return x.src; }), imgs.indexOf(pw));
+      }
+    });
+    document.getElementById('ivLbClose').addEventListener('click', close);
+    document.getElementById('ivLbPrev').addEventListener('click', function () { show(idx - 1); });
+    document.getElementById('ivLbNext').addEventListener('click', function () { show(idx + 1); });
+    box.addEventListener('click', function (e) { if (e.target === box) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowRight') show(idx + 1);
+      if (e.key === 'ArrowLeft') show(idx - 1);
+    });
+    var x0 = null;
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) show(idx + (dx < 0 ? 1 : -1));
+      x0 = null;
+    }, { passive: true });
   }
 
   /* ── Injected RSVP + wishes wall ──────────────────────────── */
@@ -709,12 +1217,15 @@
   /* ── Background music ──────────────────────────────────────
        Plays by default. Browsers refuse to start audio before the
        visitor has interacted with the page, so we attempt it straight
-       away and then retry on the first gesture — the "បើកធៀប" tap,
-       a scroll, anything. Templates shipping their own player
-       (classic-elegance) are left alone. */
+       away and then retry on the guest's taps until it really plays.
+       Templates shipping their own player (classic-elegance) just get
+       the couple's track. */
   function injectMusic() {
     if (!INV.musicUrl) return;
-    if (document.getElementById('bgMusic')) return; // template has its own
+    // classic-elegance ships its own player (button + logic in its script.js);
+    // it only needs the couple's track in place of its sample file.
+    var own = document.getElementById('bgMusic');
+    if (own) { own.src = INV.musicUrl; own.preload = 'auto'; return; }
 
     var audio = document.createElement('audio');
     audio.id = 'ivMusic';
@@ -726,40 +1237,64 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'iv-music';
-    btn.innerHTML = '<span class="iv-music-ico">♪</span>';
-    document.body.appendChild(btn);
-
-    // Drive the button off the audio's real state, so it can never claim to
-    // be playing when the browser quietly refused to start.
-    function sync() {
-      var on = !audio.paused;
-      btn.classList.toggle('on', on);
-      btn.setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+    // Music note when playing, the same note struck through when off.
+    var NOTE = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
+    btn.innerHTML = '<svg class="iv-music-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + NOTE + '</svg>';
+    var ico = btn.firstChild;
+    // Templates with a language switch (sakura) get the button beside it at
+    // the top, where guests look for it; the rest keep it bottom-right.
+    var lang = document.getElementById('ivLang');
+    if (lang) {
+      var bar = document.createElement('div');
+      bar.className = 'iv-topbar';
+      lang.parentNode.insertBefore(bar, lang);
+      btn.classList.add('iv-music-top');
+      bar.appendChild(btn);
+      bar.appendChild(lang);
+    } else {
+      document.body.appendChild(btn);
     }
-    audio.addEventListener('play', sync);
-    audio.addEventListener('pause', sync);
+
+    // `playing` only turns true once sound actually starts. audio.paused is
+    // no guide: play() flips it to false at once, while the browser is still
+    // deciding — on iPhone a refused attempt then made the next (allowed) tap
+    // look like "already playing" and skip, and ♪ pressed in that moment
+    // counted as a pause.
+    var playing = false;
+    function sync() {
+      btn.classList.toggle('on', playing);
+      btn.setAttribute('aria-label', playing ? 'Pause music' : 'Play music');
+      ico.innerHTML = NOTE + (playing ? '' : '<line x1="3" y1="3" x2="21" y2="21"/>');
+    }
+    audio.addEventListener('playing', function () { playing = true; sync(); stopListening(); });
+    audio.addEventListener('pause', function () { playing = false; sync(); });
     sync();
 
     // Once a guest turns it off it stays off — no gesture may restart it.
     var mutedByGuest = false;
 
     function tryPlay() {
-      if (mutedByGuest || !audio.paused) return;
+      if (mutedByGuest || playing) return;
       var p = audio.play();
       if (p && p.catch) p.catch(function () { /* needs a gesture; retried below */ });
     }
 
     btn.addEventListener('click', function () {
-      if (audio.paused) { mutedByGuest = false; tryPlay(); }
+      if (!playing) { mutedByGuest = false; tryPlay(); }
       else { mutedByGuest = true; audio.pause(); }
     });
 
-    var GESTURES = ['pointerdown', 'touchstart', 'click', 'keydown', 'scroll'];
+    // Only the gestures browsers accept for starting sound — the end of a
+    // tap, a click, a key. touchstart/pointerdown/scroll never unlock audio
+    // on iPhone, and a refused attempt there just gets in the way.
+    var GESTURES = ['pointerup', 'touchend', 'click', 'keydown'];
+    function stopListening() {
+      GESTURES.forEach(function (ev) { window.removeEventListener(ev, onGesture, true); });
+    }
     function onGesture() {
+      if (mutedByGuest) return stopListening();
       tryPlay();
-      if (!audio.paused || mutedByGuest) {
-        GESTURES.forEach(function (ev) { window.removeEventListener(ev, onGesture, true); });
-      }
     }
     GESTURES.forEach(function (ev) {
       window.addEventListener(ev, onGesture, { passive: true, capture: true });
@@ -786,17 +1321,48 @@
     else document.body.appendChild(sec);
   }
 
-  /* ── Calendar + share actions in the footer ───────────────── */
-  function injectActionBar() {
+  /* ── Visit count — the very last line of the invitation ────
+       The Worker injects INV.views already including the visit being
+       served, so the guest sees themselves counted rather than a number
+       that looks one behind. Appended after the action bar so it sits at
+       the foot of the couple's own footer, above the Weditation mark. */
+  function injectViewCount() {
+    var n = INV.views;
+    if (typeof n !== 'number' || n < 1) return;
     var host = $('section.footer .inner') || $('section.footer .reveal') || $('section.footer');
     if (!host) return;
 
+    var el = document.createElement('div');
+    el.className = 'iv-views';
+    el.innerHTML =
+      'Viewed ' + esc(String(n)) + (n === 1 ? ' time' : ' times') +
+      '<br><span class="iv-km">បានចូលមើល ' + esc(String(n)) + ' ដង</span>';
+    host.appendChild(el);
+  }
+
+  /* ── Calendar + share actions in the footer ───────────────── */
+  function injectActionBar() {
+    // classic-elegance closes with a plain <footer> (the Weditation credit is
+    // a separate footer.wd-credit); the chips go before its closing line.
+    var classicFoot = isClassic && $('footer:not(.wd-credit)');
+    var host = classicFoot || $('section.footer .inner') || $('section.footer .reveal') || $('section.footer');
+    if (!host) return;
+
+    // data-en/data-km so the language switch relabels them; start in the
+    // language already showing.
+    var km = document.body.classList.contains('km');
+    function chip(id, en, kmText) {
+      return '<a class="iv-chip" id="' + id + '" href="#" data-en="' + en + '" data-km="' + kmText + '">' +
+        (km ? kmText : en) + '</a>';
+    }
     var bar = document.createElement('div');
     bar.className = 'iv-actions';
     bar.innerHTML =
-      '<a class="iv-chip" id="ivCal" href="#" >📅 Add to calendar</a>' +
-      '<a class="iv-chip" id="ivShare" href="#">📤 Share</a>';
-    host.appendChild(bar);
+      chip('ivCal', '📅 Add to calendar', '📅 បញ្ចូលក្នុងប្រតិទិន') +
+      chip('ivShare', '📤 Share', '📤 ចែករំលែក');
+    var credit = classicFoot && classicFoot.querySelector('.credit');
+    if (credit) host.insertBefore(bar, credit);
+    else host.appendChild(bar);
 
     document.getElementById('ivCal').addEventListener('click', function (e) {
       e.preventDefault();
@@ -852,13 +1418,28 @@
       // default sparse flow; dense back-fills them. Scoped to galleries we
       // actually reshaped, so a template's own sample grid is left alone.
       '.gallery .grid.iv-shaped{grid-auto-flow:dense;}' +
+      // Couple's cartoon in an illustrated cover: same footprint as the SVG
+      // it replaces, standing on the hills (bottom-anchored), never wider
+      // than the layer or taller than half the cover.
+      '.l-couple .iv-cover-art{display:block;width:100%;max-height:52svh;object-fit:contain;' +
+      'object-position:center bottom;filter:drop-shadow(0 10px 18px rgba(214,120,160,.25));}' +
       '.iv-cap{font-size:12.5px;line-height:1.6;color:var(--sub,#888);}' +
       '.iv-music{position:fixed;right:16px;bottom:16px;z-index:60;width:46px;height:46px;border-radius:50%;' +
       'display:flex;align-items:center;justify-content:center;cursor:pointer;' +
       'background:var(--page,#fff);color:var(--deep,#8a7f6a);border:1px solid var(--line,#e3ddd2);' +
       'box-shadow:0 8px 22px rgba(0,0,0,.18);transition:transform .2s ease;}' +
       '.iv-music:hover{transform:scale(1.06);}' +
-      '.iv-music .iv-music-ico{font-size:19px;line-height:1;}' +
+      '.iv-music .iv-music-ico{width:19px;height:19px;}' +
+      // Beside the language switch: one fixed bar holds both, so the music
+      // button never overlaps the (variable-width) ខ្មែរ/English pill.
+      '.iv-topbar{position:fixed;top:16px;right:max(16px,calc(50% - 240px + 16px));z-index:60;' +
+      'display:flex;gap:8px;align-items:center;}' +
+      '.iv-topbar .iv-lang{position:static;}' +
+      '.iv-music.iv-music-top{position:static;width:38px;height:38px;' +
+      'background:rgba(255,250,252,.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+      'border:1px solid rgba(233,143,176,.55);box-shadow:0 6px 18px rgba(197,107,140,.18);color:var(--deep,#8a7f6a);}' +
+      '.iv-music.iv-music-top .iv-music-ico{width:17px;height:17px;}' +
+      '.iv-music.iv-music-top.on{background:var(--deep,#8a7f6a);color:#fff;}' +
       '.iv-music.on{background:var(--deep,#8a7f6a);color:var(--page,#fff);}' +
       '.iv-music.on .iv-music-ico{animation:ivPulse 1.6s ease-in-out infinite;}' +
       '@keyframes ivPulse{0%,100%{opacity:1;}50%{opacity:.45;}}' +
@@ -867,12 +1448,20 @@
       '.iv-story-p + .iv-story-p{margin-top:1em;}' +
       // Khmer runs ~30% larger than Latin at a given size and needs more line
       // height; scale the schedule's Khmer cells down so rows stay one line.
-      '.schedule .row .t.iv-km{font-size:17px;line-height:1.6;}' +
-      '.schedule .row .d.iv-km{font-size:12px;line-height:1.7;}' +
-      '.schedule .row .time.iv-km{font-size:15px;line-height:1.5;}' +
+      // Khmer stacks vowels above and subscript consonants below the baseline,
+      // so it needs noticeably more leading than Latin and goes illegible at
+      // small sizes far sooner. The time column is the sore point: templates
+      // pin it to ~74px for "10:30 AM", which a Khmer time like
+      // "ម៉ោង ៧:០០ ព្រឹក" overflows and wraps mid-phrase — so widen it for
+      // Khmer rows only, and leave Latin schedules exactly as they were.
+      '.schedule .row .t.iv-km{font-size:18px;line-height:1.75;}' +
+      '.schedule .row .d.iv-km{font-size:13px;line-height:1.9;}' +
+      '.schedule .row .time.iv-km{width:96px;font-size:13px;line-height:1.75;}' +
       '.iv-greet{margin:18px auto 0;display:flex;flex-direction:column;gap:2px;align-items:center;' +
       'font-size:15px;letter-spacing:.06em;color:var(--ink,#333);}' +
       '.iv-greet-name{font-size:44px;line-height:1.3;white-space:nowrap;}' +
+      // The guest-list prefix (លោក, Mr. …) sits smaller before the name.
+      '.iv-greet-prefix{font-size:.6em;}' +
       '.iv-greet .iv-km{font-family:"Noto Sans Khmer","Jost",sans-serif;}' +
       '.iv-km{font-family:"Noto Sans Khmer",sans-serif;}' +
       '.iv-section{background:var(--section,#f6f3ee);padding:62px 28px;text-align:center;position:relative;}' +
@@ -903,6 +1492,9 @@
       '.iv-khqr{width:210px;max-width:70%;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.12);}' +
       '.iv-khqr-name{margin-top:12px;letter-spacing:.12em;font-size:12px;text-transform:uppercase;color:var(--ink,#333);}' +
       '.iv-actions{display:flex;justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap;}' +
+      '.iv-views{margin-top:26px;text-align:center;letter-spacing:.16em;font-size:10px;text-transform:uppercase;' +
+      'color:var(--ondark,#fff);opacity:.55;line-height:2;}' +
+      '.iv-views .iv-km{letter-spacing:.02em;text-transform:none;font-size:11px;}' +
       '.iv-chip{letter-spacing:.1em;font-size:11px;text-transform:uppercase;text-decoration:none;' +
       'color:var(--ondark,#fff);border:1px solid var(--ondark,#fff);border-radius:100px;padding:10px 18px;opacity:.92;}';
     var style = document.createElement('style');

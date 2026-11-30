@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#fbe9f0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Jost:wght@300;400;500&family=Moul&family=Noto+Serif+Khmer:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Jost:wght@300;400;500&family=Moul&family=Noto+Serif+Khmer:wght@400;600&family=Noto+Sans+Khmer:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
      PALETTE — "Sakura Romance" — blush paper, cherry blossom,
@@ -25,6 +25,8 @@
     --primary:#e98fb0; --blush:#f7c4d6; --deep:#c56b8c;
     --accent:#f4a7c4; --line:#f5d9e3; --ondark:#fff7fa;
     --rose:#ef7fa5; --rose-deep:#d95c85; --leaf:#9dbb8a; --cream:#fdf3e7;
+    /* Khmer faces — the editor's Khmer font picker overrides these two. */
+    --km:"Noto Serif Khmer",serif; --km-sans:"Noto Sans Khmer",sans-serif;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
@@ -103,6 +105,17 @@
   .l-couple{left:50%;bottom:11%;width:96%;margin-left:-48%;--d:.9;}
   .l-roses{left:-2%;right:-2%;bottom:-2%;width:104%;--d:2.6;}
   .l-roses .breeze{--o:50% 100%;--dur:8.5s;}
+  /* Removed at the couple's request: the top-left and right cloud curls, the
+     rose garden along the bottom (with the sprig resting on it), the cherry
+     blossoms (top-right branch, left-edge spray) and the double pink frame.
+     Delete selectors from this rule to bring them back. */
+  .l-curl-a,.l-curl-b,.l-roses,.l-bloom-br,.l-branch,.l-bloom-l,.hero .frame{display:none;}
+  /* The built-in drawing (bride + groom, hills, last curl) is hidden too —
+     but only while no cover cartoon is uploaded: invite.js puts the couple's
+     own art (.iv-cover-art) into .l-couple, and that still shows. With the
+     cover empty, the names sit in the middle of the screen instead. */
+  .hero:not(:has(.iv-cover-art)) :is(.l-couple,.l-hills,.l-curl-c){display:none;}
+  .hero:not(:has(.iv-cover-art)) .hero-copy{margin:auto 0;padding-top:0;}
 
   /* --- the invitation copy sitting where the original had its lettering --- */
   .hero-copy{position:relative;z-index:6;width:100%;padding:12svh 30px 0;text-align:center;}
@@ -119,7 +132,7 @@
   .hero-copy .place{letter-spacing:.22em;font-size:10px;text-transform:uppercase;color:var(--sub);margin-top:8px;}
 
   .scrollhint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .6s ease;}
-  .scrollhint .lbl{letter-spacing:.28em;font-size:9px;text-transform:uppercase;color:var(--ink);opacity:.6;}
+  .scrollhint .lbl{letter-spacing:.28em;padding-left:.28em;font-size:9px;text-transform:uppercase;color:var(--ink);opacity:.6;}
   .scrollhint .bar{width:1px;height:22px;background:var(--deep);opacity:.5;animation:nudge 1.8s ease-in-out infinite;}
 
   /* ============================================================
@@ -268,7 +281,9 @@
 
   .schedule{background:var(--page);padding:64px 30px;}
   .row{display:flex;gap:18px;}
-  .row .time{width:74px;text-align:right;font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--deep);padding-top:2px;}
+  /* wide enough for "11:00 AM" / "12:15 PM" on one line; nowrap keeps the
+     time and AM/PM together if a font runs wider */
+  .row .time{width:88px;flex-shrink:0;white-space:nowrap;text-align:right;font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--deep);padding-top:2px;}
   .row .body{flex:1;border-left:1px solid var(--line);padding:0 0 30px 20px;position:relative;}
   .row:last-child .body{border-left:0;padding-bottom:0;}
   .row .dot{position:absolute;left:-7px;top:6px;width:13px;height:13px;}
@@ -299,6 +314,151 @@
   .footer .date{letter-spacing:.28em;font-size:11px;text-transform:uppercase;color:var(--ondark);opacity:.88;margin-bottom:26px;}
   .footer .rsvp{display:inline-block;letter-spacing:.16em;font-size:11px;text-transform:uppercase;color:var(--deep);background:var(--ondark);border-radius:100px;padding:13px 30px;text-decoration:none;}
   .footer .tag{font-size:11px;color:var(--ondark);opacity:.75;margin-top:24px;letter-spacing:.1em;}
+
+  /* ---- Pre-wedding: arched portrait, two side by side, one wide ---- */
+  .prewed{background:var(--page);padding:60px 24px;}
+  .prewedding{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .pw-item{margin:0;position:relative;overflow:hidden;border-radius:14px;border:1px solid var(--line);
+    background:var(--section);box-shadow:0 14px 34px rgba(107,68,83,.12);}
+  .pw-item img{width:100%;height:100%;object-fit:cover;display:block;}
+  .pw-item:nth-child(1){grid-column:1/-1;aspect-ratio:4/5;border-radius:999px 999px 14px 14px;}
+  .pw-item:nth-child(2),.pw-item:nth-child(3){aspect-ratio:3/4;}
+  .pw-item:nth-child(4){grid-column:1/-1;aspect-ratio:16/10;}
+  .pw-item:nth-child(2):last-child{grid-column:1/-1;aspect-ratio:16/10;}
+  .pw-item:nth-child(n+5){aspect-ratio:3/4;}
+  .pw-item:nth-child(n+5):nth-child(odd):last-child{grid-column:1/-1;aspect-ratio:16/10;}
+  .pw-empty{background:linear-gradient(160deg,var(--cream),var(--blush));}
+  .pw-empty::before{content:"";position:absolute;inset:8px;border:1px dashed var(--accent);border-radius:inherit;}
+  .pw-empty::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ef7fa5' d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.1 4.4 2.6h2.4C14 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.55;}
+  .pw-soon{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:18px;color:var(--sub);text-align:center;margin:22px 0 0;}
+
+  /* ---- language switch (top-right; the music button sits bottom-right) ---- */
+  .iv-lang{position:fixed;top:16px;right:max(16px,calc(50% - 240px + 16px));z-index:60;
+    font-family:var(--km-sans);font-size:13px;letter-spacing:.04em;color:var(--deep);
+    background:rgba(255,250,252,.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(233,143,176,.55);border-radius:100px;padding:8px 16px;cursor:pointer;
+    box-shadow:0 6px 18px rgba(197,107,140,.18);}
+  html[lang="km"] .iv-lang{font-family:'Jost',sans-serif;}
+
+  /* ---- Khmer mode: Khmer faces, no Latin letter-spacing / capitals ---- */
+  body.km{font-family:var(--km-sans);}
+  body.km h2,body.km .hero-copy .n,body.km .footer .names,body.km .footer .big,
+  body.km .row .t,body.km .story .quote,body.km .pw-soon{font-family:var(--km);font-style:normal;}
+  body.km h2{font-size:26px;line-height:1.6;}
+  body.km .hero-copy .n{font-size:38px;line-height:1.5;}
+  body.km .footer .names{font-size:32px;line-height:1.6;}
+  body.km .footer .big{font-size:22px;line-height:1.7;}
+  body.km .story .quote{font-size:18px;line-height:1.8;}
+  body.km .row .t{font-size:17px;line-height:1.75;}
+  body.km .row .d{font-size:13px;line-height:1.9;}
+  body.km .row .time{font-size:14px;line-height:1.9;width:86px;white-space:normal;}
+  body.km .pw-soon{font-size:15px;}
+  body.km .eyebrow,body.km .kicker,body.km .lab,body.km .btn,body.km .kick,body.km .taphint,
+  body.km .scrollhint .lbl,body.km .hero-copy .date,body.km .hero-copy .place,body.km .footer .date{
+    letter-spacing:.04em;text-transform:none;}
+  body.km .scrollhint .lbl{padding-left:.04em;}
+  body.km .eyebrow,body.km .kick{font-size:13px;}
+
+  /* ---- Guestbook, RSVP, Get in touch, photo viewer (wired by invite.js) ---- */
+  .wishes-sec,.contact-sec{background:var(--page);padding:62px 24px;text-align:center;}
+  .rsvp-sec{background:var(--section);padding:62px 24px;text-align:center;}
+  .sec-sub{font-weight:300;font-size:14px;line-height:1.8;color:var(--sub);max-width:300px;margin:0 auto 24px;}
+  .iv-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px 20px;text-align:left;
+    box-shadow:0 18px 44px rgba(107,68,83,.10);}
+  .fld{margin-bottom:16px;}
+  .fld > label{display:block;letter-spacing:.16em;font-size:10px;text-transform:uppercase;color:var(--sub);margin-bottom:7px;}
+  .iv-card input[type=text],.iv-card textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);
+    background:var(--page);border:1px solid var(--line);border-radius:12px;padding:11px 13px;}
+  .iv-card textarea{min-height:88px;resize:vertical;}
+  .iv-card input:focus,.iv-card textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(244,167,196,.25);}
+  .pill-btn{display:block;margin:6px auto 0;font:inherit;letter-spacing:.16em;font-size:11px;text-transform:uppercase;
+    color:#fff;background:var(--deep);border:1px solid var(--deep);border-radius:100px;padding:13px 28px;cursor:pointer;
+    box-shadow:0 10px 24px rgba(197,107,140,.28);}
+  .pill-btn.ghost{background:transparent;color:var(--deep);box-shadow:none;}
+  .pill-btn:disabled{opacity:.55;}
+  .form-err{color:var(--rose-deep);font-size:13px;text-align:center;margin:0 0 10px;}
+  .opts{display:flex;gap:8px;}
+  .opts label{flex:1;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:12px 8px;border:1px solid var(--line);border-radius:12px;background:var(--page);cursor:pointer;
+    font-size:13px;color:var(--ink);transition:all .2s;}
+  .opts-stack{flex-direction:column;}
+  .opts-stack label{justify-content:flex-start;text-align:left;padding:14px 16px;font-size:15px;}
+  .opts input{position:absolute;opacity:0;}
+  .opts label:has(input:checked){border-color:var(--deep);background:var(--section);color:var(--deep);box-shadow:0 0 0 2px rgba(197,107,140,.18);}
+  .stepper{display:flex;align-items:center;gap:14px;}
+  .step-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--page);
+    font-size:22px;line-height:1;color:var(--deep);cursor:pointer;}
+  .step-btn:disabled{opacity:.4;cursor:default;}
+  .stepper output{min-width:2ch;text-align:center;font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--deep);}
+  .rsvp-done{text-align:center;}
+  .rsvp-heart{font-size:36px;}
+  .rsvp-done-line{font-family:'Cormorant Garamond',serif;font-size:21px;line-height:1.5;color:var(--ink);margin:8px 0 14px;}
+  .wish-wall{display:flex;flex-direction:column;gap:12px;margin-top:22px;text-align:left;}
+  .wish-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 18px;}
+  .wish-item p{margin:0 0 8px;font-weight:300;font-size:14px;line-height:1.7;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;}
+  .wish-item .who{font-family:'Great Vibes',cursive;font-size:22px;color:var(--deep);}
+  .wish-item .when{font-size:11px;letter-spacing:.06em;color:var(--sub);margin-top:2px;}
+  .wish-empty{font-weight:300;font-style:italic;font-size:14px;color:var(--sub);text-align:center;}
+  .contact-grid{display:flex;flex-direction:column;gap:14px;}
+  .contact-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 18px;box-shadow:0 14px 34px rgba(107,68,83,.08);}
+  .contact-card .avatar{width:52px;height:52px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:'Cormorant Garamond',serif;font-size:24px;color:#fff;background:linear-gradient(140deg,var(--accent),var(--deep));}
+  .contact-card h3{margin:0;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:24px;color:var(--ink);}
+  .contact-card .role{margin:2px 0 0;letter-spacing:.2em;font-size:10px;text-transform:uppercase;color:var(--sub);}
+  .contact-links{display:flex;justify-content:center;gap:10px;margin-top:14px;}
+  .contact-links a{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:var(--deep);border:1px solid var(--accent);background:var(--page);}
+  .contact-links svg{width:17px;height:17px;}
+  body.km .fld > label,body.km .pill-btn,body.km .contact-card .role{letter-spacing:.03em;text-transform:none;font-size:12px;}
+  body.km .rsvp-done-line,body.km .contact-card h3{font-family:var(--km);font-size:17px;line-height:1.8;}
+  body.km .wish-item .who{font-family:var(--km);font-size:15px;}
+  /* ---- opening curtain (personal guest links) ---- */
+  .iv-curtain{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;}
+  .iv-curtain[hidden]{display:none;}
+  .cur-panel{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;transition:transform 1.5s cubic-bezier(.77,0,.18,1);}
+  .cur-l{left:0;box-shadow:inset -10px 0 24px -14px rgba(197,107,140,.45);}
+  .cur-r{right:0;box-shadow:inset 10px 0 24px -14px rgba(197,107,140,.45);}
+  /* each panel paints the full-width picture and clips to its own half */
+  .cur-panel::before,.cur-panel::after{content:"";position:absolute;top:0;bottom:0;width:100vw;}
+  .cur-l::before,.cur-l::after{left:0;}
+  .cur-r::before,.cur-r::after{right:0;}
+  .cur-panel::before{background:var(--cur-img,linear-gradient(160deg,#fdf6f9,#f7c4d6)) center/cover no-repeat;
+    filter:blur(14px);transform:scale(1.12);}
+  .cur-panel::after{background:radial-gradient(ellipse at center,rgba(253,246,249,.86),rgba(247,196,214,.5) 75%),
+    linear-gradient(180deg,rgba(253,246,249,.25),rgba(244,167,196,.3));}
+  .cur-card{position:relative;z-index:1;max-width:360px;display:flex;flex-direction:column;align-items:center;animation:curIn 1.2s ease both .2s;}
+  @keyframes curIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
+  @keyframes curOut{from{opacity:1;}to{opacity:0;transform:scale(.96);}}
+  .cur-kicker{letter-spacing:.34em;font-size:11px;text-transform:uppercase;color:var(--deep);margin-bottom:10px;}
+  .cur-dear span{display:block;}
+  .cur-dear .lead{font-family:'Great Vibes',cursive;font-size:30px;line-height:1.2;color:var(--deep);}
+  .cur-dear .name{font-family:'Great Vibes',cursive;font-size:46px;line-height:1.25;color:var(--ink);}
+  .cur-rule{display:block;width:56px;height:1px;background:var(--accent);margin:16px 0 12px;}
+  .cur-couple{font-family:'Cormorant Garamond',serif;font-size:20px;letter-spacing:.06em;color:var(--ink);margin-bottom:22px;}
+  body.km .cur-kicker{letter-spacing:.04em;text-transform:none;font-size:14px;}
+  body.km .cur-dear .lead{font-family:var(--km);font-size:18px;line-height:1.8;}
+  body.km .cur-dear .name{font-family:var(--km);font-size:28px;line-height:1.7;}
+  body.km .cur-couple{font-family:var(--km);font-size:17px;}
+  .iv-curtain.opening .cur-card{animation:curOut .5s ease forwards;}
+  .iv-curtain.opening .cur-l{transform:translateX(-101%);transition-delay:.35s;}
+  .iv-curtain.opening .cur-r{transform:translateX(101%);transition-delay:.35s;}
+  html.curtain-on,html.curtain-on body{overflow:hidden;}
+  @media (prefers-reduced-motion:reduce){
+    .cur-panel{transition-duration:.01s !important;transition-delay:0s !important;}
+    .cur-card{animation-duration:.01s !important;}
+  }
+  /* tappable photos + viewer */
+  .grid .ph[style*="url"],.pw-item img{cursor:zoom-in;}
+  .iv-lightbox{position:fixed;inset:0;z-index:80;background:rgba(58,32,44,.92);display:flex;align-items:center;justify-content:center;}
+  .iv-lightbox[hidden]{display:none;}
+  .iv-lightbox img{max-width:92vw;max-height:84vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.4);user-select:none;}
+  .lb-close,.lb-nav{position:absolute;border:0;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;border-radius:50%;
+    width:44px;height:44px;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;}
+  .lb-close{top:16px;right:16px;font-size:18px;}
+  .lb-prev{left:12px;top:50%;transform:translateY(-50%);}
+  .lb-next{right:12px;top:50%;transform:translateY(-50%);}
+  .lb-count{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#fff;opacity:.75;font-size:12px;letter-spacing:.2em;}
 
   .reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease;}
   .reveal.in{opacity:1;transform:none;}
@@ -377,6 +537,11 @@
 </svg>
 
 <div class="invite">
+
+  <!-- EN / ខ្មែរ switch — handled by /invite.js (applyLang). Fixed copy below
+       carries data-en / data-km; the couple's own text gets both languages
+       from their details at load. -->
+  <button class="iv-lang" id="ivLang" type="button" aria-label="Switch language">ខ្មែរ</button>
 
   <!-- ============ ROMANTIC FX PANE (filled by script) ============ -->
   <div class="fx" id="fx" aria-hidden="true"></div>
@@ -684,7 +849,7 @@
 
       <div class="bless km">ក្រុមគ្រួសារយើងខ្ញុំ មានកិត្តិយសសូមគោរពអញ្ជើញ<br>លោក លោកស្រី អ្នកនាងកញ្ញា<br>ចូលរួមជាភ្ញៀវកិត្តិយស</div>
 
-      <div class="kicker">Together with their families</div>
+      <div class="kicker" data-en="Together with their families" data-km="រួមជាមួយក្រុមគ្រួសារទាំងសងខាង">Together with their families</div>
       <div class="n">Sovatha</div>
       <div class="amp">
         <i></i>
@@ -700,23 +865,41 @@
     <!-- glitter clinging to the couple and the flowers (filled by script) -->
     <div class="glitter" id="glitter"></div>
 
-    <div class="taphint" id="taphint">Tap to begin</div>
-    <div class="scrollhint"><div class="lbl">Scroll</div><div class="bar"></div></div>
+    <div class="taphint" id="taphint" data-en="Tap to begin" data-km="ចុចដើម្បីចាប់ផ្ដើម">Tap to begin</div>
+    <div class="scrollhint"><div class="lbl" data-en="Scroll" data-km="អូសចុះក្រោម">Scroll</div><div class="bar"></div></div>
+  </section>
+
+  <!-- ============ PRE-WEDDING ============ -->
+  <!-- Empty frames + "Photos coming soon" are the skeleton shown until the
+       couple uploads pre-wedding photos in the editor; /invite.js
+       (hydratePreWedding) rebuilds #prewedding from INVITE.preWedding. -->
+  <section class="prewed" id="prewedding-sec">
+    <div class="reveal" style="text-align:center;margin-bottom:26px">
+      <div class="eyebrow" data-en="Before the big day" data-km="មុនថ្ងៃដ៏ពិសេស">Before the big day</div>
+      <h2 style="margin:0" data-en="Pre-wedding" data-km="រូបថតមុនថ្ងៃរៀបការ">Pre-wedding</h2>
+    </div>
+    <div class="reveal prewedding" id="prewedding">
+      <figure class="pw-item pw-empty"></figure>
+      <figure class="pw-item pw-empty"></figure>
+      <figure class="pw-item pw-empty"></figure>
+      <figure class="pw-item pw-empty"></figure>
+    </div>
+    <p class="pw-soon" data-en="Photos coming soon" data-km="រូបភាពនឹងមកដល់ឆាប់ៗនេះ">Photos coming soon</p>
   </section>
 
   <!-- ============ COUNTDOWN ============ -->
   <section class="countdown">
     <div class="reveal">
-      <div class="eyebrow">The wait begins</div>
-      <h2>Counting down<br>to the blessed day</h2>
+      <div class="eyebrow" data-en="The wait begins" data-km="កំពុងរង់ចាំ">The wait begins</div>
+      <h2 data-en="Counting down&lt;br&gt;to the blessed day" data-km="រាប់ថយក្រោយ&lt;br&gt;ដល់ថ្ងៃមង្គល">Counting down<br>to the blessed day</h2>
       <div class="clock">
-        <div class="unit"><div class="num" id="cd-d">--</div><div class="lab">Days</div></div>
+        <div class="unit"><div class="num" id="cd-d">--</div><div class="lab" data-en="Days" data-km="ថ្ងៃ">Days</div></div>
         <div class="sep">:</div>
-        <div class="unit"><div class="num" id="cd-h">--</div><div class="lab">Hours</div></div>
+        <div class="unit"><div class="num" id="cd-h">--</div><div class="lab" data-en="Hours" data-km="ម៉ោង">Hours</div></div>
         <div class="sep">:</div>
-        <div class="unit"><div class="num" id="cd-m">--</div><div class="lab">Mins</div></div>
+        <div class="unit"><div class="num" id="cd-m">--</div><div class="lab" data-en="Mins" data-km="នាទី">Mins</div></div>
         <div class="sep">:</div>
-        <div class="unit"><div class="num" id="cd-s">--</div><div class="lab">Secs</div></div>
+        <div class="unit"><div class="num" id="cd-s">--</div><div class="lab" data-en="Secs" data-km="វិនាទី">Secs</div></div>
       </div>
     </div>
   </section>
@@ -724,19 +907,19 @@
   <!-- ============ STORY ============ -->
   <section class="story">
     <div class="reveal">
-      <div class="eyebrow">Our story</div>
-      <h2>Under the same<br>blossoming sky</h2>
+      <div class="eyebrow" data-en="Our story" data-km="រឿងរបស់យើង">Our story</div>
+      <h2 data-en="Under the same&lt;br&gt;blossoming sky" data-km="ក្រោមមេឃផ្ការីក&lt;br&gt;តែមួយ">Under the same<br>blossoming sky</h2>
       <div class="frame-ph"><div class="ph" style="width:100%;height:100%"><span>your photo</span></div></div>
       <p>It started with a glance across a crowded room and a spring breeze full of petals. Season after season we kept choosing each other &mdash; and now, with our families beside us, we&rsquo;re ready to choose forever.</p>
-      <div class="quote">You are my every spring.</div>
+      <div class="quote" data-en="You are my every spring." data-km="អ្នកគឺជានិទាឃរដូវរបស់ខ្ញុំ។">You are my every spring.</div>
     </div>
   </section>
 
   <!-- ============ GALLERY ============ -->
   <section class="gallery">
     <div class="reveal" style="text-align:center;margin-bottom:26px">
-      <div class="eyebrow">Moments</div>
-      <h2 style="margin:0">A few of our<br>favorite frames</h2>
+      <div class="eyebrow" data-en="Moments" data-km="ការចងចាំ">Moments</div>
+      <h2 style="margin:0" data-en="A few of our&lt;br&gt;favorite frames" data-km="រូបភាពដ៏ពិសេស&lt;br&gt;របស់យើង">A few of our<br>favorite frames</h2>
     </div>
     <div class="reveal grid">
       <div class="ph tall"><span>photo</span></div>
@@ -751,8 +934,8 @@
   <!-- ============ SCHEDULE ============ -->
   <section class="schedule">
     <div class="reveal" style="text-align:center;margin-bottom:34px">
-      <div class="eyebrow">The day</div>
-      <h2 style="margin:0">Order of the day</h2>
+      <div class="eyebrow" data-en="The day" data-km="ថ្ងៃពិធី">The day</div>
+      <h2 style="margin:0" data-en="Order of the day" data-km="កម្មវិធីពិធី">Order of the day</h2>
     </div>
     <div class="reveal">
       <div class="row"><div class="time">7:00 AM</div><div class="body"><div class="dot"><svg viewBox="0 0 24 24"><use href="#symHeart" fill="url(#gGloss)"/></svg></div><div class="t">Monks&rsquo; Blessing</div><div class="d">Sot Mun &middot; morning prayers &amp; blessing</div></div></div>
@@ -762,38 +945,122 @@
     </div>
   </section>
 
-  <!-- ============ VENUE ============ -->
-  <section class="venue">
+  <!-- ============ DRESS ============ -->
+  <!-- Same wording as the classic invitations: one line, no palette. -->
+  <section class="dress">
     <div class="reveal">
-      <div class="eyebrow">Where</div>
-      <h2 style="margin:0 0 6px">Sakura Garden Hall</h2>
-      <div class="addr">Street 123<br>Pursat, Cambodia</div>
-      <div class="map"><div class="ph" style="width:100%;height:100%"><span>map / venue photo</span></div></div>
-      <a class="btn" href="#">Get directions</a>
+      <div class="eyebrow" data-en="What to wear" data-km="ការស្លៀកពាក់">What to wear</div>
+      <h2 style="margin:0 0 16px" data-en="Dress code" data-km="ក្រមស្លៀកពាក់">Dress code</h2>
+      <p data-en="Come as you are, dress as you like." data-km="សូមអញ្ជើញមកតាមភាពជាខ្លួនអ្នក ស្លៀកពាក់តាមចិត្តចូលចិត្ត។">Come as you are, dress as you like.</p>
     </div>
   </section>
 
-  <!-- ============ DRESS ============ -->
-  <section class="dress">
+  <!-- ============ VENUE ============ -->
+  <section class="venue">
     <div class="reveal">
-      <div class="eyebrow">Attire</div>
-      <h2 style="margin:0 0 16px">Blossom formal</h2>
-      <p>We&rsquo;d love to see you in soft petal tones &mdash; blush, rose, ivory, dusty pink and cream.</p>
-      <div class="swatches">
-        <i style="background:var(--rose)"></i>
-        <i style="background:var(--accent)"></i>
-        <i style="background:var(--blush)"></i>
-        <i style="background:#f6e3d3"></i>
-        <i style="background:#fff8fb;border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.06)"></i>
+      <div class="eyebrow" data-en="Where" data-km="ទីតាំង">Where</div>
+      <h2 style="margin:0 0 6px">Sakura Garden Hall</h2>
+      <div class="addr">Street 123<br>Pursat, Cambodia</div>
+      <div class="map"><div class="ph" style="width:100%;height:100%"><span>map / venue photo</span></div></div>
+      <a class="btn" href="#" data-en="Get directions" data-km="ទទួលទិសដៅ">Get directions</a>
+    </div>
+  </section>
+
+  <!-- ============ GUESTBOOK / WISHES ============ -->
+  <!-- Live invites only (invite.js reveals and wires it). On a personal guest
+       link the name field is hidden and the wish is signed with their name. -->
+  <section class="wishes-sec" id="ivWishesSec" hidden>
+    <div class="reveal">
+      <div class="eyebrow" data-en="Leave us a note" data-km="ទុកសារ">Leave us a note</div>
+      <h2 data-en="Guestbook &amp;amp; wishes" data-km="សៀវភៅជូនពរ">Guestbook &amp; wishes</h2>
+      <p class="sec-sub" data-en="Share a blessing, a memory, or a word of love." data-km="ចែករំលែកពរជ័យ ការចងចាំ ឬពាក្យស្នេហា។">Share a blessing, a memory, or a word of love.</p>
+      <form class="iv-card" id="ivWishForm" novalidate>
+        <div class="fld" id="ivWishNameField">
+          <label for="ivWishWho" data-en="Your name" data-km="ឈ្មោះរបស់អ្នក">Your name</label>
+          <input type="text" id="ivWishWho" name="who" maxlength="120" autocomplete="name">
+        </div>
+        <div class="fld">
+          <label for="ivWishMsg" data-en="Your wish" data-km="ពាក្យជូនពរ">Your wish</label>
+          <textarea id="ivWishMsg" name="message" maxlength="1000"></textarea>
+        </div>
+        <p class="form-err" id="ivWishErr" hidden></p>
+        <button class="pill-btn" type="submit" id="ivWishSend" data-en="Send wish" data-km="ផ្ញើពរ">Send wish</button>
+      </form>
+      <div class="wish-wall" id="ivWishWall"></div>
+    </div>
+  </section>
+
+  <!-- ============ RSVP ============ -->
+  <!-- Three answers; "how many" + "which part" only for guests who are coming.
+       A personal link shows the guest's earlier reply with Change. -->
+  <section class="rsvp-sec" id="ivRsvpSec" hidden>
+    <div class="reveal">
+      <div class="eyebrow" data-en="Will you join us?" data-km="តើអ្នកនឹងចូលរួមទេ?">Will you join us?</div>
+      <h2 data-en="RSVP" data-km="ការឆ្លើយតប">RSVP</h2>
+      <p class="sec-sub" id="ivRsvpBy" hidden></p>
+      <div class="iv-card">
+        <div class="rsvp-done" id="ivRsvpDone" hidden>
+          <div class="rsvp-heart">💌</div>
+          <p class="rsvp-done-line" id="ivRsvpDoneLine"></p>
+          <button class="pill-btn ghost" type="button" id="ivRsvpChange" data-en="Change my reply" data-km="ប្ដូរការឆ្លើយតប">Change my reply</button>
+        </div>
+        <form id="ivRsvpForm" novalidate>
+          <div class="fld" id="ivRsvpNameField">
+            <label for="ivRsvpName" data-en="Your name" data-km="ឈ្មោះរបស់អ្នក">Your name</label>
+            <input type="text" id="ivRsvpName" name="name" maxlength="120" autocomplete="name">
+          </div>
+          <div class="fld">
+            <div class="opts opts-stack" role="radiogroup">
+              <label><input type="radio" name="status" value="yes"><span data-en="💍 Joyfully attending" data-km="💍 ចូលរួមដោយរីករាយ">💍 Joyfully attending</span></label>
+              <label><input type="radio" name="status" value="maybe"><span data-en="🤔 Not sure yet" data-km="🤔 មិនទាន់ប្រាកដ">🤔 Not sure yet</span></label>
+              <label><input type="radio" name="status" value="no"><span data-en="🙏 Sorry, can&amp;rsquo;t make it" data-km="🙏 សូមអភ័យទោស មិនអាចចូលរួមបាន">🙏 Sorry, can&rsquo;t make it</span></label>
+            </div>
+          </div>
+          <div id="ivRsvpComing" hidden>
+            <div class="fld">
+              <label data-en="How many people (including you)" data-km="ចំនួនមនុស្ស (រួមទាំងអ្នក)">How many people (including you)</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" id="ivRsvpMinus" aria-label="Fewer">−</button>
+                <output id="ivRsvpCount">1</output>
+                <button type="button" class="step-btn" id="ivRsvpPlus" aria-label="More">+</button>
+              </div>
+            </div>
+            <div class="fld">
+              <label data-en="Which part will you join?" data-km="តើអ្នកនឹងចូលរួមពេលណា?">Which part will you join?</label>
+              <div class="opts" role="radiogroup">
+                <label><input type="radio" name="part" value="morning"><span data-en="Morning ceremonies" data-km="ពិធីពេលព្រឹក">Morning ceremonies</span></label>
+                <label><input type="radio" name="part" value="evening"><span data-en="Evening reception" data-km="ពិធីជប់លៀងពេលល្ងាច">Evening reception</span></label>
+                <label><input type="radio" name="part" value="both"><span data-en="Both" data-km="ទាំងពីរ">Both</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="fld">
+            <label for="ivRsvpNote" data-en="A short message to the couple (optional)" data-km="សារខ្លីជូនគូស្វាមីភរិយា (ស្រេចចិត្ត)">A short message to the couple (optional)</label>
+            <textarea id="ivRsvpNote" name="message" maxlength="1000"></textarea>
+          </div>
+          <p class="form-err" id="ivRsvpErr" hidden></p>
+          <button class="pill-btn" type="submit" id="ivRsvpSend" data-en="Send reply" data-km="ផ្ញើការឆ្លើយតប">Send reply</button>
+        </form>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ GET IN TOUCH ============ -->
+  <!-- Filled from the couple's contacts (name, role, phone, Telegram);
+       stays hidden when there are none. -->
+  <section class="contact-sec" id="ivContactSec" hidden>
+    <div class="reveal">
+      <div class="eyebrow" data-en="Questions?" data-km="មានសំណួរ?">Questions?</div>
+      <h2 data-en="Get in touch" data-km="ទំនាក់ទំនង">Get in touch</h2>
+      <div class="contact-grid" id="ivContacts"></div>
     </div>
   </section>
 
   <!-- ============ FOOTER ============ -->
   <section class="footer">
     <div class="reveal inner">
-      <div class="kick">With all our love</div>
-      <div class="big">We can&rsquo;t wait to<br>celebrate with you</div>
+      <div class="kick" data-en="With all our love" data-km="ដោយក្ដីស្រឡាញ់">With all our love</div>
+      <div class="big" data-en="We can&amp;rsquo;t wait to&lt;br&gt;celebrate with you" data-km="យើងទន្ទឹងរង់ចាំ&lt;br&gt;ប្រារព្ធជាមួយអ្នក">We can&rsquo;t wait to<br>celebrate with you</div>
       <div class="names">Sovatha &amp; Yousa</div>
       <div class="rule"></div>
       <div class="date">23 &middot; 11 &middot; 2026</div>
@@ -802,6 +1069,31 @@
     </div>
   </section>
 
+</div>
+
+<!-- Opening curtain — personal guest links only (invite.js initCurtain):
+     "Dear" + prefix and name, then Open Invitation parts the two panels onto
+     the cover. That tap is also the "Tap to begin" one, so the music and the
+     cover's motion start as it opens. The bare link never shows it. -->
+<div class="iv-curtain" id="ivCurtain" hidden>
+  <div class="cur-panel cur-l"></div>
+  <div class="cur-panel cur-r"></div>
+  <div class="cur-card">
+    <div class="cur-kicker" data-en="You&amp;rsquo;re invited" data-km="សូមគោរពអញ្ជើញ">You&rsquo;re invited</div>
+    <div class="cur-dear" id="ivCurDear"></div>
+    <span class="cur-rule"></span>
+    <div class="cur-couple" id="ivCurCouple"></div>
+    <button type="button" class="pill-btn" id="ivCurOpen" data-en="Open Invitation" data-km="បើកធៀប">Open Invitation</button>
+  </div>
+</div>
+
+<!-- Photo viewer: tap a gallery or pre-wedding photo (invite.js). -->
+<div class="iv-lightbox" id="ivLightbox" hidden>
+  <button type="button" class="lb-close" id="ivLbClose" aria-label="Close">✕</button>
+  <button type="button" class="lb-nav lb-prev" id="ivLbPrev" aria-label="Previous">‹</button>
+  <img id="ivLbImg" alt="">
+  <button type="button" class="lb-nav lb-next" id="ivLbNext" aria-label="Next">›</button>
+  <div class="lb-count" id="ivLbCount"></div>
 </div>
 
 <script>

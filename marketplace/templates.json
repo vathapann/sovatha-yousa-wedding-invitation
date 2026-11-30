@@ -8,7 +8,8 @@
     "previewUrl": "/templates/angkor-royal/",
     "stripePriceId": "price_REPLACE_ME_ANGKOR",
     "accent": "#c9a227",
-    "tags": ["khmer", "royal", "photo", "traditional"]
+    "tags": ["khmer", "royal", "photo", "traditional"],
+    "slots": { "portraits": true }
   },
   {
     "id": "ivory-vows",
@@ -19,7 +20,8 @@
     "previewUrl": "/templates/ivory-vows/",
     "stripePriceId": "price_REPLACE_ME_IVORY",
     "accent": "#c9a882",
-    "tags": ["minimal", "illustrated", "animated", "elegant", "korean"]
+    "tags": ["minimal", "illustrated", "animated", "elegant", "korean"],
+    "slots": { "heroPhoto": false }
   },
   {
     "id": "sakura-romance",
@@ -30,7 +32,12 @@
     "previewUrl": "/templates/sakura-romance/",
     "stripePriceId": "price_REPLACE_ME_SAKURA",
     "accent": "#ef7fa5",
-    "tags": ["floral", "romantic", "animated", "illustrated", "pink"]
+    "tags": ["floral", "romantic", "animated", "illustrated", "pink"],
+    "slots": { "heroPhoto": false,
+      "coverArt": true,
+      "preWedding": true,
+      "contacts": true,
+      "bilingual": true }
   },
   {
     "id": "highland-reverie",
@@ -74,7 +81,15 @@
     "previewUrl": "/templates/classic-elegance/",
     "stripePriceId": "price_REPLACE_ME_CLASSIC",
     "accent": "#d98b9c",
-    "tags": ["classic", "bilingual"]
+    "tags": ["classic", "bilingual"],
+    "slots": {
+      "gallery": 11,
+      "galleryRatios": [1.3333, 1.3333, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5],
+      "journey": true,
+      "contacts": true,
+      "preWedding": true,
+      "bilingual": true
+    }
   },
   {
     "id": "ocean-breeze",
@@ -140,7 +155,8 @@
     "previewUrl": "/templates/emerald-wreath/",
     "stripePriceId": "price_REPLACE_ME_EMERALD",
     "accent": "#3f5c48",
-    "tags": ["formal", "botanical"]
+    "tags": ["formal", "botanical"],
+    "slots": { "heroPhoto": false }
   },
   {
     "id": "royal-khmer",
@@ -162,6 +178,7 @@
     "previewUrl": "/templates/champa-blossom/",
     "stripePriceId": "price_REPLACE_ME_CHAMPA",
     "accent": "#eeaebc",
-    "tags": ["khmer", "floral", "elegant"]
+    "tags": ["khmer", "floral", "elegant"],
+    "slots": { "heroPhoto": false }
   }
 ]
