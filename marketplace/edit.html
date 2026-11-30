@@ -7,13 +7,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@300;400;500&family=Noto+Sans+Khmer:wght@400&display=swap" rel="stylesheet">
   <!-- Font-swatch previews below (task 2) — same families invite.js applies live. -->
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@600&family=Cinzel:wght@500&family=Montserrat:wght@500&display=swap" rel="stylesheet">
+  <!-- Faces for the Khmer font picker's samples (one per option). -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Khmer&family=Moul&family=Battambang&family=Hanuman&family=Bokor&family=Kantumruy+Pro&family=Koulen&display=swap" rel="stylesheet">
   <script defer src="/site-header.js"></script>
   <style>
     :root{--ink:#3a2e2a;--sub:#8a7a72;--gold:#c9a45c;--page:#fbf6f1;--line:#ecdfd4;}
     *{box-sizing:border-box}
     body{margin:0;font-family:'Jost','Noto Sans Khmer',sans-serif;background:var(--page);color:var(--ink);}
     .km{font-family:'Noto Sans Khmer',sans-serif;}
-    .wrap{max-width:560px;margin:0 auto;padding:40px 20px 80px;}
+    /* Bottom padding clears the floating save bar so the last field and the
+       preview are never trapped underneath it. */
+    .wrap{max-width:560px;margin:0 auto;padding:40px 20px 116px;}
     h1{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:32px;margin:0 0 8px;}
     .sub{color:var(--sub);margin-bottom:26px;line-height:1.7;}
     form{display:flex;flex-direction:column;gap:16px;}
@@ -50,6 +54,8 @@
     .sched-row{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:#fff;}
     .sched-line{display:grid;grid-template-columns:110px 1fr;gap:8px;margin-bottom:8px;}
     .sched-row textarea{width:100%;min-height:52px;}
+    .sched-km{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);}
+    body.no-km .sched-km{display:none;}
     .sched-actions{display:flex;gap:8px;justify-content:flex-end;}
     .sched-actions button{margin:0;padding:6px 12px;font-size:11px;background:#fff;color:var(--sub);
       border:1px solid var(--line);border-radius:100px;text-transform:none;letter-spacing:0;}
@@ -60,6 +66,74 @@
     .sched-btn{margin:0;padding:11px 18px;font-size:11px;background:transparent;color:var(--gold);
       border:1px solid var(--gold);border-radius:100px;white-space:nowrap;}
     .sched-btn:hover{background:var(--gold);color:#fff;}
+    /* ---- Guest wishes (moderation) ---- */
+    .wish-admin{margin-top:10px;}
+    .wish-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);}
+    .wish-row .wish-body{flex:1;min-width:0;}
+    .wish-row .wish-msg{margin:0 0 4px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;}
+    .wish-row .wish-meta{font-size:12px;color:var(--sub);}
+    .wish-row .wish-del{margin:0;padding:6px 12px;font-size:11px;background:#fff;color:#b4483c;
+      border:1px solid #e3b7b0;border-radius:100px;text-transform:none;letter-spacing:0;white-space:nowrap;}
+    .wish-row .wish-del:hover{background:#b4483c;color:#fff;border-color:#b4483c;}
+    .wish-row .wish-del:disabled{opacity:.5;}
+    /* ---- Crop dialog ----
+       Every photo is cropped to the shape of the slot it is going into before
+       it leaves the phone, so the couple decides what gets cut off instead of
+       object-fit deciding for them. It also shrinks the upload, which matters
+       on mobile data. */
+    .crop-modal{position:fixed;inset:0;z-index:60;background:rgba(35,28,25,.82);
+      backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;}
+    .crop-modal[hidden]{display:none;}
+    .crop-title{color:#fff;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-align:center;}
+    .crop-title small{display:block;margin-top:6px;letter-spacing:.02em;text-transform:none;
+      font-size:12px;opacity:.7;}
+    /* The frame IS the crop region — what you see inside it is what is kept. */
+    .crop-stage{position:relative;overflow:hidden;background:#000;border-radius:12px;
+      box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:none;cursor:grab;
+      max-width:min(86vw,420px);}
+    .crop-stage.dragging{cursor:grabbing;}
+    .crop-stage img{position:absolute;top:0;left:0;transform-origin:0 0;
+      will-change:transform;user-select:none;-webkit-user-drag:none;pointer-events:none;}
+    .crop-stage::after{content:"";position:absolute;inset:0;pointer-events:none;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);
+      background:
+        linear-gradient(rgba(255,255,255,.22) 1px, transparent 1px) 0 33.33%/100% 33.34%,
+        linear-gradient(90deg, rgba(255,255,255,.22) 1px, transparent 1px) 33.33% 0/33.34% 100%;}
+    .crop-zoom{width:min(86vw,420px);display:flex;align-items:center;gap:10px;color:#fff;font-size:12px;}
+    .crop-zoom input{flex:1;accent-color:var(--gold);}
+    .crop-actions{display:flex;gap:10px;}
+    /* shape choice, for gallery tiles that take the photo's own shape */
+    .crop-shapes{display:flex;gap:8px;}
+    .crop-shapes button{margin:0;padding:7px 14px;font-size:11px;background:transparent;color:#fff;
+      border:1px solid rgba(255,255,255,.55);border-radius:100px;}
+    .crop-shapes button.on{background:var(--gold);border-color:var(--gold);}
+    .crop-actions button{margin:0;}
+    .crop-cancel{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.45)!important;}
+
+    /* ---- Floating save bar ----
+       The form is long (details, design, photos, story, schedule), so the
+       submit button used to sit far below the fold. Pinning it to the viewport
+       means Save is reachable from anywhere without scrolling. It stays inside
+       the <form>, so type=submit and reportValidity() still work untouched. */
+    .save-bar{
+      position:fixed;left:0;right:0;bottom:0;z-index:30;
+      display:flex;justify-content:center;
+      padding:12px 20px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+      background:rgba(251,246,241,.94);
+      backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+      border-top:1px solid var(--line);
+    }
+    .save-bar #saveBtn{
+      margin:0;width:100%;max-width:520px;
+      box-shadow:0 6px 22px rgba(201,164,92,.38);
+      transition:opacity .2s ease;
+    }
+    /* Typing in a textarea on a short screen — the bar would cover the field
+       it is sitting under, so fade it back until the field is released. */
+    @media (max-height:560px){
+      body.typing .save-bar{opacity:0;pointer-events:none;}
+    }
     .photo-upload-btn{display:inline-block;text-align:center;}
     .photo-hero{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;margin-bottom:16px;}
     .photo-hero img{width:100%;max-height:220px;object-fit:cover;border-radius:8px;display:block;margin-bottom:10px;}
@@ -73,6 +147,14 @@
     .cap-input{font-size:13px;padding:8px 10px;border-radius:8px;}
     .photo-tile{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--page);}
     .photo-tile img{width:100%;height:100%;object-fit:cover;display:block;}
+    .tile-num{position:absolute;top:4px;left:4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;
+      background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:20px;text-align:center;}
+    .tile-tools{display:flex;gap:4px;}
+    .tile-tools button{flex:1;margin:0;padding:5px 0;font-size:13px;line-height:1;border-radius:7px;
+      background:#fff;border:1px solid var(--line);color:var(--ink);cursor:pointer;
+      letter-spacing:0;text-transform:none;}
+    .tile-tools .tile-crop{flex:2;font-size:12px;}
+    .tile-tools button:disabled{opacity:.35;cursor:default;}
     .photo-tile button{position:absolute;top:4px;right:4px;margin:0;width:22px;height:22px;padding:0;
       border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;font-size:12px;line-height:1;cursor:pointer;}
     .photo-tile button:hover{background:rgba(0,0,0,.8);}
@@ -81,6 +163,7 @@
       cursor:pointer;text-align:center;min-width:110px;text-transform:none;letter-spacing:0;}
     .font-swatch.active{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,164,92,.25);}
     .font-swatch .font-sample{display:block;font-size:20px;color:var(--ink);margin-bottom:6px;line-height:1.2;}
+    .font-swatch .font-km-body{display:block;font-size:13px;color:var(--sub);margin:-2px 0 6px;line-height:1.6;}
     .font-swatch .font-label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);}
   </style>
 </head>
@@ -120,8 +203,12 @@
         <img id="heroPhotoImg" hidden>
         <div class="photo-empty" id="heroPhotoEmpty">No hero photo yet — using the template's sample.</div>
         <div class="photo-actions">
+          <!-- No capture="…" on any of these. It forces the phone straight
+               into the camera and hides the photo library, which is where the
+               couple's wedding photos actually are. Plain accept="image/*"
+               gives the normal picker (library / take photo / browse). -->
           <label class="sched-btn photo-upload-btn">Upload or take photo
-            <input type="file" id="heroPhotoInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="heroPhotoInput" accept="image/*" hidden>
           </label>
           <button type="button" class="sched-btn" id="heroPhotoRemove" hidden>Remove</button>
         </div>
@@ -136,8 +223,9 @@
         <div class="photo-empty" id="storyPhotoEmpty">No story photo yet — the portrait frame stays empty.</div>
         <div class="photo-actions">
           <label class="sched-btn photo-upload-btn">Upload or take photo
-            <input type="file" id="storyPhotoInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="storyPhotoInput" accept="image/*" hidden>
           </label>
+          <button type="button" class="sched-btn" id="storyPhotoCrop" hidden>✂ Crop</button>
           <button type="button" class="sched-btn" id="storyPhotoRemove" hidden>Remove</button>
         </div>
         <div class="photo-status" id="storyPhotoStatus"></div>
@@ -151,7 +239,7 @@
         <div class="photo-empty" id="groomPhotoEmpty">No groom photo yet.</div>
         <div class="photo-actions">
           <label class="sched-btn photo-upload-btn">Upload or take photo
-            <input type="file" id="groomPhotoInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="groomPhotoInput" accept="image/*" hidden>
           </label>
           <button type="button" class="sched-btn" id="groomPhotoRemove" hidden>Remove</button>
         </div>
@@ -166,7 +254,7 @@
         <div class="photo-empty" id="bridePhotoEmpty">No bride photo yet.</div>
         <div class="photo-actions">
           <label class="sched-btn photo-upload-btn">Upload or take photo
-            <input type="file" id="bridePhotoInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="bridePhotoInput" accept="image/*" hidden>
           </label>
           <button type="button" class="sched-btn" id="bridePhotoRemove" hidden>Remove</button>
         </div>
@@ -182,7 +270,7 @@
         <div class="photo-empty" id="animePhotoEmpty">No animé portrait yet — the drawn picture of you both.</div>
         <div class="photo-actions">
           <label class="sched-btn photo-upload-btn">Upload or take photo
-            <input type="file" id="animePhotoInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="animePhotoInput" accept="image/*" hidden>
           </label>
           <button type="button" class="sched-btn" id="animePhotoRemove" hidden>Remove</button>
         </div>
@@ -197,7 +285,7 @@
         <div class="photo-empty" id="groomnowPhotoEmpty">No photo yet.</div>
         <div class="photo-actions">
           <label class="sched-btn photo-upload-btn">Upload or take photo
-            <input type="file" id="groomnowPhotoInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="groomnowPhotoInput" accept="image/*" hidden>
           </label>
           <button type="button" class="sched-btn" id="groomnowPhotoRemove" hidden>Remove</button>
         </div>
@@ -212,7 +300,7 @@
         <div class="photo-empty" id="bridenowPhotoEmpty">No photo yet.</div>
         <div class="photo-actions">
           <label class="sched-btn photo-upload-btn">Upload or take photo
-            <input type="file" id="bridenowPhotoInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="bridenowPhotoInput" accept="image/*" hidden>
           </label>
           <button type="button" class="sched-btn" id="bridenowPhotoRemove" hidden>Remove</button>
         </div>
@@ -239,13 +327,29 @@
     </div>
 
     <label>Gallery photos · វិចិត្រសាល</label>
+    <p class="design-sub" id="galleryHint" hidden></p>
     <div class="photo-grid" id="galleryGrid"></div>
     <div class="photo-actions">
       <label class="sched-btn photo-upload-btn">+ Add gallery photo
-        <input type="file" id="galleryPhotoInput" accept="image/*" capture="environment" multiple hidden>
+        <input type="file" id="galleryPhotoInput" accept="image/*" multiple hidden>
       </label>
     </div>
     <div class="photo-status" id="galleryPhotoStatus"></div>
+
+    <div id="preWeddingSection" hidden>
+      <label>Pre-wedding photos · រូបថតមុនថ្ងៃរៀបការ</label>
+      <p class="design-sub">Up to 10 photos, shown in the order you add them — the first fills the
+        arched frame, so pick a portrait. Each photo is cropped to its frame as you add it; use ‹ › to
+        reorder and ✂ Crop to reframe or zoom (re-crop after reordering, as frames differ in shape).
+        <span class="km">រូបទីមួយនឹងបង្ហាញក្នុងស៊ុមធំខាងលើ។</span></p>
+      <div class="photo-grid" id="preWeddingGrid"></div>
+      <div class="photo-actions">
+        <label class="sched-btn photo-upload-btn">+ Add pre-wedding photo
+          <input type="file" id="preWeddingPhotoInput" accept="image/*" multiple hidden>
+        </label>
+      </div>
+      <div class="photo-status" id="preWeddingPhotoStatus"></div>
+    </div>
 
     <h2 class="design-h">Design · រចនា</h2>
     <p class="design-sub">Personalize the look — the template's accent colors stay.
@@ -287,6 +391,39 @@
       </button>
     </div>
 
+    <div id="kmFontSection" hidden>
+      <label>Khmer font · ពុម្ពអក្សរខ្មែរ</label>
+      <p class="design-sub">Used when guests switch the invitation to ខ្មែរ.
+        <span class="km">ប្រើនៅពេលភ្ញៀវប្ដូរធៀបទៅជាភាសាខ្មែរ។</span></p>
+      <div class="font-swatches" id="kmFontSwatches">
+        <button type="button" class="font-swatch active" data-kmfont="classic">
+          <span class="font-sample" style="font-family:'Noto Serif Khmer',serif">អាពាហ៍ពិពាហ៍</span>
+          <span class="font-km-body" style="font-family:'Noto Sans Khmer',sans-serif">សូមគោរពអញ្ជើញ</span>
+          <span class="font-label">Classic — default</span>
+        </button>
+        <button type="button" class="font-swatch" data-kmfont="traditional">
+          <span class="font-sample" style="font-family:'Moul',serif">អាពាហ៍ពិពាហ៍</span>
+          <span class="font-km-body" style="font-family:'Battambang',sans-serif">សូមគោរពអញ្ជើញ</span>
+          <span class="font-label">Traditional</span>
+        </button>
+        <button type="button" class="font-swatch" data-kmfont="elegant">
+          <span class="font-sample" style="font-family:'Hanuman',serif">អាពាហ៍ពិពាហ៍</span>
+          <span class="font-km-body" style="font-family:'Hanuman',serif">សូមគោរពអញ្ជើញ</span>
+          <span class="font-label">Elegant</span>
+        </button>
+        <button type="button" class="font-swatch" data-kmfont="soft">
+          <span class="font-sample" style="font-family:'Bokor',serif">អាពាហ៍ពិពាហ៍</span>
+          <span class="font-km-body" style="font-family:'Kantumruy Pro',sans-serif">សូមគោរពអញ្ជើញ</span>
+          <span class="font-label">Soft</span>
+        </button>
+        <button type="button" class="font-swatch" data-kmfont="bold">
+          <span class="font-sample" style="font-family:'Koulen',sans-serif">អាពាហ៍ពិពាហ៍</span>
+          <span class="font-km-body" style="font-family:'Kantumruy Pro',sans-serif">សូមគោរពអញ្ជើញ</span>
+          <span class="font-label">Bold</span>
+        </button>
+      </div>
+    </div>
+
     <label>Text size · ទំហំអក្សរ — <span id="fsVal">100%</span>
       <input type="range" id="fontScale" min="0.85" max="1.25" step="0.05" value="1">
     </label>
@@ -297,9 +434,25 @@
     <label>Story text<textarea name="story" rows="10" maxlength="4000"
       placeholder="It began with a chance meeting...&#10;&#10;Leave a blank line to start a new paragraph."></textarea></label>
 
+    <!-- Our Journey and Order of the day are two separate lists. They look
+         alike and the invitation draws them with the same markup, but one is
+         the couple's story (years) and the other is the wedding day (times) —
+         editing them together was the confusing part. -->
+    <div id="journeySection" hidden>
+      <h2 class="design-h">Our journey · ដំណើររបស់យើង</h2>
+      <p class="design-sub">The story milestones that led to the wedding — how you met, the trip, the proposal.
+        <span class="km">ដំណាក់កាលនៃរឿងរ៉ាវរបស់អ្នក — ការជួបគ្នា ដំណើរកម្សាន្ត និងការសុំរៀបការ។</span></p>
+      <div id="journeyList"></div>
+      <div class="sched-add">
+        <select id="journeySample"></select>
+        <button type="button" class="sched-btn" id="addJourneySampleBtn">+ Add from sample</button>
+      </div>
+      <button type="button" class="sched-btn" id="addJourneyBtn">+ Add custom milestone</button>
+    </div>
+
     <h2 class="design-h">Order of the day · លំដាប់ព្រឹត្តិការណ៍</h2>
-    <p class="design-sub">Start from the sample schedule below — edit, delete, reorder, or add your own.
-      <span class="km">ចាប់ផ្តើមពីគំរូខាងក្រោម — កែសម្រួល លុប ឬបន្ថែមព្រឹត្តិការណ៍ថ្មី។</span></p>
+    <p class="design-sub">The wedding day itself — start from the sample schedule below, then edit, delete, reorder, or add your own.
+      <span class="km">ថ្ងៃរៀបការ — ចាប់ផ្តើមពីគំរូខាងក្រោម រួចកែសម្រួល លុប ឬបន្ថែមព្រឹត្តិការណ៍ថ្មី។</span></p>
     <div id="scheduleList"></div>
     <div class="sched-add">
       <select id="scheduleSample"></select>
@@ -307,8 +460,39 @@
     </div>
     <button type="button" class="sched-btn" id="addCustomBtn">+ Add custom event</button>
 
-    <button type="submit" id="saveBtn">Save changes · រក្សាទុក</button>
+    <div id="contactsSection" hidden>
+      <h2 class="design-h">Get in touch · ទំនាក់ទំនង</h2>
+      <p class="design-sub">Who guests should contact with questions. Leave a field blank to hide that link.
+        <span class="km">អ្នកណាដែលភ្ញៀវអាចទាក់ទងបាន។ ទុកទទេ ដើម្បីលាក់តំណនោះ។</span></p>
+      <div id="contactsList"></div>
+    </div>
+
+    <div class="save-bar">
+      <button type="submit" id="saveBtn">Save changes · រក្សាទុក</button>
+    </div>
   </form>
+
+  <!-- Guests' wishes, with a delete button each. Outside the form: deleting
+       takes effect at once and has nothing to do with Save. -->
+  <div class="wish-admin">
+    <h2 class="design-h">Guest wishes · ពរពីភ្ញៀវ</h2>
+    <p class="design-sub">Everything guests wrote in your guestbook. Deleting removes a wish from the
+      invitation straight away and can't be undone.
+      <span class="km">ការលុបនឹងដកពរចេញពីធៀបភ្លាមៗ ហើយមិនអាចយកមកវិញបានទេ។</span></p>
+    <div id="wishAdminList"><p class="sched-empty">Loading…</p></div>
+  </div>
+
+  <div class="crop-modal" id="cropModal" hidden>
+    <div class="crop-title">Position your photo
+      <small id="cropHint">Drag to move · pinch or use the slider to zoom</small></div>
+    <div class="crop-shapes" id="cropShapes" hidden></div>
+    <div class="crop-stage" id="cropStage"><img id="cropImg" alt=""></div>
+    <div class="crop-zoom"><span>Zoom</span><input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1"></div>
+    <div class="crop-actions">
+      <button type="button" class="crop-cancel" id="cropCancel">Cancel</button>
+      <button type="button" id="cropUse">Use photo</button>
+    </div>
+  </div>
 
   <div class="preview-wrap" id="previewWrap" hidden>
     <div class="preview-label">Live preview · មើលជាមុន — changes apply as you adjust</div>
@@ -333,87 +517,198 @@
     }
   }
 
-  // Order-of-the-day: couple's own event list, seeded from a sample dropdown.
+  // Seeds for the two list editors. `key` is the left-hand column — a clock
+  // time for the wedding day, a year for the story.
   var SAMPLE_SCHEDULE = [
-    { time: '3:30 PM', title: 'Guests Arrival', desc: 'Doors open — find your seat and settle in.' },
-    { time: '4:00 PM', title: 'The Ceremony', desc: 'Please be seated 10 minutes before the start.' },
-    { time: '5:00 PM', title: 'Cocktail Hour', desc: 'Drinks, canapés and photos.' },
-    { time: '6:30 PM', title: 'Dinner & Reception', desc: 'Toasts, dinner and speeches.' },
-    { time: '8:00 PM', title: 'First Dance', desc: 'The newlyweds’ first dance.' },
-    { time: '8:30 PM', title: 'Cake Cutting', desc: 'Cutting of the wedding cake.' },
-    { time: '9:00 PM', title: 'Party & Dancing', desc: 'Dance the night away.' },
-    { time: '11:00 PM', title: 'Send-off', desc: 'A joyful farewell to close the night.' },
+    { key: '3:30 PM', title: 'Guests Arrival', desc: 'Doors open — find your seat and settle in.' },
+    { key: '4:00 PM', title: 'The Ceremony', desc: 'Please be seated 10 minutes before the start.' },
+    { key: '5:00 PM', title: 'Cocktail Hour', desc: 'Drinks, canapés and photos.' },
+    { key: '6:30 PM', title: 'Dinner & Reception', desc: 'Toasts, dinner and speeches.' },
+    { key: '8:00 PM', title: 'First Dance', desc: 'The newlyweds’ first dance.' },
+    { key: '8:30 PM', title: 'Cake Cutting', desc: 'Cutting of the wedding cake.' },
+    { key: '9:00 PM', title: 'Party & Dancing', desc: 'Dance the night away.' },
+    { key: '11:00 PM', title: 'Send-off', desc: 'A joyful farewell to close the night.' },
   ];
-  var schedule = [];
-
-  var scheduleSampleSel = document.getElementById('scheduleSample');
-  SAMPLE_SCHEDULE.forEach(function (s, i) {
-    var opt = document.createElement('option');
-    opt.value = i;
-    opt.textContent = s.title + ' (' + s.time + ')';
-    scheduleSampleSel.appendChild(opt);
-  });
+  var SAMPLE_JOURNEY = [
+    { key: '2021', title: 'We first met', desc: 'A chance meeting, and a first conversation that ran far too long.' },
+    { key: '2022', title: 'Our first date', desc: 'Coffee that turned into dinner, and dinner into a long walk home.' },
+    { key: '2023', title: 'Our first trip', desc: 'New places together, and the moment we knew this was something to keep.' },
+    { key: '2024', title: 'Moving in together', desc: 'One home, two toothbrushes, and a great deal of furniture arguing.' },
+    { key: '2025', title: 'The proposal', desc: 'A quiet evening, one very nervous question, and a very easy “yes.”' },
+    { key: '2026', title: 'We marry', desc: 'Surrounded by the people we love, we make it forever.' },
+  ];
 
   function escHtml(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
   function escAttr(s) { return escHtml(s).replace(/"/g, '&quot;'); }
 
-  function renderScheduleList() {
-    var host = document.getElementById('scheduleList');
-    if (!schedule.length) {
-      host.innerHTML = '<p class="sched-empty">No events yet — add one from the sample list below.</p>';
-      return;
+  /* ── Reusable add/edit/reorder list ────────────────────────
+     Our journey and Order of the day are the same interaction over different
+     data — one keyed by year, one by time. Built once here rather than
+     copied, so a fix to reordering or escaping lands on both. */
+  function makeListEditor(cfg) {
+    var host = document.getElementById(cfg.listId);
+    if (!host) return null;
+    var rows = [];
+
+    function render() {
+      if (!rows.length) {
+        host.innerHTML = '<p class="sched-empty">' + escHtml(cfg.empty) + '</p>';
+        return;
+      }
+      host.innerHTML = rows.map(function (item, i) {
+        return '<div class="sched-row" data-i="' + i + '">' +
+          '<div class="sched-line">' +
+          '<input class="sched-time" placeholder="' + escAttr(cfg.keyLabel) + '" maxlength="40" value="' + escAttr(item.key) + '">' +
+          '<input class="sched-title" placeholder="' + escAttr(cfg.titleLabel) + '" maxlength="80" value="' + escAttr(item.title) + '">' +
+          '</div>' +
+          '<textarea class="sched-desc" placeholder="Description (optional)" maxlength="200">' + escHtml(item.desc) + '</textarea>' +
+          (cfg.khmer ?
+            '<div class="sched-km">' +
+            '<div class="sched-line">' +
+            '<input class="sched-time-km" placeholder="ម៉ោង (ខ្មែរ)" maxlength="40" value="' + escAttr(item.keyKm) + '">' +
+            '<input class="sched-title-km" placeholder="ចំណងជើង (ខ្មែរ)" maxlength="120" value="' + escAttr(item.titleKm) + '">' +
+            '</div>' +
+            '<textarea class="sched-desc-km" placeholder="ការពិពណ៌នា (ខ្មែរ) — optional" maxlength="300">' + escHtml(item.descKm) + '</textarea>' +
+            '</div>' : '') +
+          '<div class="sched-actions">' +
+          '<button type="button" class="sched-up" title="Move up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button type="button" class="sched-down" title="Move down"' + (i === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button type="button" class="sched-del" title="Remove">✕ Remove</button>' +
+          '</div></div>';
+      }).join('');
     }
-    host.innerHTML = schedule.map(function (item, i) {
+
+    host.addEventListener('input', function (e) {
+      var row = e.target.closest('.sched-row');
+      if (!row) return;
+      var i = parseInt(row.dataset.i, 10);
+      if (e.target.classList.contains('sched-time')) rows[i].key = e.target.value;
+      if (e.target.classList.contains('sched-title')) rows[i].title = e.target.value;
+      if (e.target.classList.contains('sched-desc')) rows[i].desc = e.target.value;
+      if (e.target.classList.contains('sched-time-km')) rows[i].keyKm = e.target.value;
+      if (e.target.classList.contains('sched-title-km')) rows[i].titleKm = e.target.value;
+      if (e.target.classList.contains('sched-desc-km')) rows[i].descKm = e.target.value;
+      pushPreviewData();
+    });
+
+    host.addEventListener('click', function (e) {
+      var row = e.target.closest('.sched-row');
+      if (!row) return;
+      var i = parseInt(row.dataset.i, 10);
+      if (e.target.classList.contains('sched-del')) {
+        rows.splice(i, 1);
+      } else if (e.target.classList.contains('sched-up') && i > 0) {
+        var a = rows[i]; rows[i] = rows[i - 1]; rows[i - 1] = a;
+      } else if (e.target.classList.contains('sched-down') && i < rows.length - 1) {
+        var b = rows[i]; rows[i] = rows[i + 1]; rows[i + 1] = b;
+      } else {
+        return;
+      }
+      render();
+      pushPreviewData();
+    });
+
+    // Sample dropdown + the two add buttons, when the caller wired them up.
+    var sel = cfg.sampleSelId && document.getElementById(cfg.sampleSelId);
+    if (sel) {
+      cfg.samples.forEach(function (s, i) {
+        var opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = s.title + ' (' + s.key + ')';
+        sel.appendChild(opt);
+      });
+    }
+    function bind(id, fn) {
+      var el = id && document.getElementById(id);
+      if (el) el.addEventListener('click', function () { fn(); render(); pushPreviewData(); });
+    }
+    bind(cfg.sampleBtnId, function () {
+      var s = cfg.samples[parseInt(sel.value, 10)];
+      if (s) rows.push({ key: s.key, title: s.title, desc: s.desc });
+    });
+    bind(cfg.customBtnId, function () { rows.push({ key: '', title: '', desc: '' }); });
+
+    return {
+      // Stored shape keeps its own key name (`time` vs `when`) so the
+      // invitation templates read what they already expect.
+      // With cfg.khmer the optional Khmer versions travel as <key>Km, titleKm
+      // and descKm. They're kept even while hidden (non-bilingual template),
+      // so switching templates and saving never throws the Khmer away.
+      get: function () {
+        return rows.map(function (r) {
+          var o = { title: r.title, desc: r.desc };
+          o[cfg.keyName] = r.key;
+          if (cfg.khmer) {
+            o[cfg.keyName + 'Km'] = r.keyKm || '';
+            o.titleKm = r.titleKm || '';
+            o.descKm = r.descKm || '';
+          }
+          return o;
+        });
+      },
+      set: function (list) {
+        rows = (Array.isArray(list) ? list : []).map(function (r) {
+          return {
+            key: r[cfg.keyName] || '', title: r.title || '', desc: r.desc || '',
+            keyKm: r[cfg.keyName + 'Km'] || '', titleKm: r.titleKm || '', descKm: r.descKm || '',
+          };
+        });
+        render();
+      },
+      render: render,
+    };
+  }
+
+  var scheduleEditor = makeListEditor({
+    listId: 'scheduleList', keyName: 'time', keyLabel: 'Time', titleLabel: 'Event title', khmer: true,
+    empty: 'No events yet — add one from the sample list below.',
+    sampleSelId: 'scheduleSample', sampleBtnId: 'addSampleBtn', customBtnId: 'addCustomBtn',
+    samples: SAMPLE_SCHEDULE,
+  });
+  var journeyEditor = makeListEditor({
+    listId: 'journeyList', keyName: 'when', keyLabel: 'Year', titleLabel: 'What happened', khmer: true,
+    empty: 'No milestones yet — add one from the sample list below.',
+    sampleSelId: 'journeySample', sampleBtnId: 'addJourneySampleBtn', customBtnId: 'addJourneyBtn',
+    samples: SAMPLE_JOURNEY,
+  });
+
+  /* ── Get in touch ──────────────────────────────────────────
+     A fixed pair of cards (one per partner), so there is no add/remove —
+     just four fields each. A blank field hides that link on the invitation. */
+  var contacts = [];
+  var CONTACT_ROLES = ['The groom', 'The bride'];
+
+  function renderContacts() {
+    var host = document.getElementById('contactsList');
+    if (!host) return;
+    host.innerHTML = contacts.map(function (c, i) {
       return '<div class="sched-row" data-i="' + i + '">' +
         '<div class="sched-line">' +
-        '<input class="sched-time" placeholder="Time" maxlength="40" value="' + escAttr(item.time) + '">' +
-        '<input class="sched-title" placeholder="Event title" maxlength="80" value="' + escAttr(item.title) + '">' +
+        '<input class="ct-name" placeholder="Name" maxlength="80" value="' + escAttr(c.name) + '">' +
+        '<input class="ct-role" placeholder="Role (e.g. The groom)" maxlength="60" value="' + escAttr(c.role) + '">' +
         '</div>' +
-        '<textarea class="sched-desc" placeholder="Description (optional)" maxlength="200">' + escHtml(item.desc) + '</textarea>' +
-        '<div class="sched-actions">' +
-        '<button type="button" class="sched-up" title="Move up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-        '<button type="button" class="sched-down" title="Move down"' + (i === schedule.length - 1 ? ' disabled' : '') + '>↓</button>' +
-        '<button type="button" class="sched-del" title="Remove">✕ Remove</button>' +
+        '<div class="sched-line">' +
+        '<input class="ct-phone" type="tel" placeholder="Phone (012 345 678)" maxlength="40" value="' + escAttr(c.phone) + '">' +
+        '<input class="ct-tg" placeholder="Telegram @username or link" maxlength="120" value="' + escAttr(c.telegram) + '">' +
         '</div></div>';
     }).join('');
   }
 
-  document.getElementById('scheduleList').addEventListener('input', function (e) {
-    var row = e.target.closest('.sched-row');
-    if (!row) return;
-    var i = parseInt(row.dataset.i, 10);
-    if (e.target.classList.contains('sched-time')) schedule[i].time = e.target.value;
-    if (e.target.classList.contains('sched-title')) schedule[i].title = e.target.value;
-    if (e.target.classList.contains('sched-desc')) schedule[i].desc = e.target.value;
-    pushPreviewData();
-  });
-  document.getElementById('scheduleList').addEventListener('click', function (e) {
-    var row = e.target.closest('.sched-row');
-    if (!row) return;
-    var i = parseInt(row.dataset.i, 10);
-    if (e.target.classList.contains('sched-del')) {
-      schedule.splice(i, 1);
-    } else if (e.target.classList.contains('sched-up') && i > 0) {
-      var t = schedule[i]; schedule[i] = schedule[i - 1]; schedule[i - 1] = t;
-    } else if (e.target.classList.contains('sched-down') && i < schedule.length - 1) {
-      var t2 = schedule[i]; schedule[i] = schedule[i + 1]; schedule[i + 1] = t2;
-    } else {
-      return;
-    }
-    renderScheduleList();
-    pushPreviewData();
-  });
-  document.getElementById('addSampleBtn').addEventListener('click', function () {
-    var sample = SAMPLE_SCHEDULE[parseInt(scheduleSampleSel.value, 10)];
-    if (sample) schedule.push({ time: sample.time, title: sample.title, desc: sample.desc });
-    renderScheduleList();
-    pushPreviewData();
-  });
-  document.getElementById('addCustomBtn').addEventListener('click', function () {
-    schedule.push({ time: '', title: '', desc: '' });
-    renderScheduleList();
-    pushPreviewData();
-  });
+  (function () {
+    var host = document.getElementById('contactsList');
+    if (!host) return;
+    host.addEventListener('input', function (e) {
+      var row = e.target.closest('.sched-row');
+      if (!row) return;
+      var c = contacts[parseInt(row.dataset.i, 10)];
+      if (!c) return;
+      if (e.target.classList.contains('ct-name')) c.name = e.target.value;
+      if (e.target.classList.contains('ct-role')) c.role = e.target.value;
+      if (e.target.classList.contains('ct-phone')) c.phone = e.target.value;
+      if (e.target.classList.contains('ct-tg')) c.telegram = e.target.value;
+      pushPreviewData();
+    });
+  })();
 
   // Text fields mirrored into the preview as the couple types.
   var PREVIEW_FIELDS = ['coupleA', 'coupleB', 'coupleAKm', 'coupleBKm', 'dateISO',
@@ -423,7 +718,9 @@
     if (!previewFrame.contentWindow) return;
     var msg = {
       type: 'invitePreviewData',
-      schedule: schedule,
+      schedule: scheduleEditor ? scheduleEditor.get() : [],
+      journey: journeyEditor ? journeyEditor.get() : [],
+      contacts: contacts,
       story: form.elements.story ? form.elements.story.value : '',
       heroImage: heroPhotoUrl,
       storyImage: storyPhotoUrl,
@@ -434,6 +731,7 @@
       brideNowImage: bridenowPhotoUrl,
       gallery: galleryPhotos,
       galleryCaptions: galleryCaptions,
+      preWedding: preWeddingPhotos,
     };
     PREVIEW_FIELDS.forEach(function (k) {
       if (form.elements[k]) msg[k] = form.elements[k].value;
@@ -453,16 +751,281 @@
   var musicUrl = '';
   var galleryPhotos = [];
   var galleryCaptions = {};
+  var preWeddingPhotos = [];
 
   function setPhotoStatus(el, msg, isErr) {
     el.textContent = msg || '';
     el.className = 'photo-status' + (isErr ? ' err' : '');
   }
 
-  function uploadPhoto(slot, file, statusEl) {
+  /* ══════════════════════════════════════════════════════════
+     Crop before upload
+     ══════════════════════════════════════════════════════════
+     Each slot has a fixed shape on the invitation, so the photo is cropped to
+     that shape here — the couple chooses what gets cut instead of object-fit
+     guessing. Gallery is square: the heart collage uses 4/3, 1/1 and 3/2 tiles
+     depending on the row, and a square crops acceptably into all three. */
+  var CROP_RATIOS = {
+    hero: 9 / 16,   // full-bleed cover; close to a phone screen
+    story: 4 / 5,   // the arched story frame (230×290 in every template)
+    groom: 1, bride: 1, anime: 1, groomnow: 1, bridenow: 1,
+    gallery: 1,
+  };
+  var CROP_MAX_EDGE = 1600;   // long edge of the delivered file
+  var PREP_MAX_EDGE = 2400;   // working copy held in memory while cropping
+
+  // Phone photos carry EXIF rotation. Decoding through createImageBitmap with
+  // imageOrientation:'from-image' applies it once, so both the preview and the
+  // cropped output are upright — reading naturalWidth off a raw <img> and
+  // drawing that to a canvas is where sideways photos come from.
+  function prepareImage(file) {
+    var opts = { imageOrientation: 'from-image' };
+    return createImageBitmap(file, opts).catch(function () {
+      return createImageBitmap(file); // older engines: no orientation option
+    }).then(function (bmp) {
+      var scale = Math.min(1, PREP_MAX_EDGE / Math.max(bmp.width, bmp.height));
+      var w = Math.max(1, Math.round(bmp.width * scale));
+      var h = Math.max(1, Math.round(bmp.height * scale));
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      return { canvas: c, w: w, h: h };
+    });
+  }
+
+  // Resolves with a Blob to upload, or null if the couple cancelled.
+  // `shapes` (optional, [{label, ratio}]) lets the couple pick the frame
+  // shape — for gallery tiles that take the shape of the photo. The one
+  // closest to the photo's own shape is picked to start with.
+  function cropToRatio(file, ratio, shapes) {
+    return prepareImage(file).then(function (src) {
+      return new Promise(function (resolve) {
+        var modal = document.getElementById('cropModal');
+        var stage = document.getElementById('cropStage');
+        var img = document.getElementById('cropImg');
+        var zoom = document.getElementById('cropZoom');
+        var shapeBar = document.getElementById('cropShapes');
+
+        img.src = src.canvas.toDataURL('image/jpeg', 0.92);
+        img.style.width = src.w + 'px';
+        img.style.height = src.h + 'px';
+
+        var fw, fh, base, z = 1, tx = 0, ty = 0;
+        // Frame: as wide as the stage allows, height from the ratio; the
+        // photo starts centred at the smallest scale that covers it.
+        function setFrame(r) {
+          ratio = r;
+          fw = Math.min(420, Math.round(Math.min(window.innerWidth * 0.86, 420)));
+          fh = Math.round(fw / ratio);
+          var maxH = Math.round(window.innerHeight * 0.55);
+          if (fh > maxH) { fh = maxH; fw = Math.round(fh * ratio); }
+          stage.style.width = fw + 'px';
+          stage.style.height = fh + 'px';
+          base = Math.max(fw / src.w, fh / src.h);
+          z = 1; tx = (fw - src.w * base) / 2; ty = (fh - src.h * base) / 2;
+          zoom.value = 1;
+        }
+
+        if (shapes && shapes.length) {
+          var own = src.w / src.h;
+          ratio = shapes.reduce(function (best, sh) {
+            return Math.abs(Math.log(sh.ratio / own)) < Math.abs(Math.log(best / own)) ? sh.ratio : best;
+          }, shapes[0].ratio);
+          shapeBar.innerHTML = shapes.map(function (sh) {
+            return '<button type="button" data-r="' + sh.ratio + '"' + (sh.ratio === ratio ? ' class="on"' : '') +
+              '>' + sh.label + '</button>';
+          }).join('');
+          shapeBar.hidden = false;
+        }
+        function onShape(e) {
+          var b = e.target.closest('button');
+          if (!b) return;
+          shapeBar.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+          setFrame(parseFloat(b.dataset.r));
+          paint();
+        }
+        shapeBar.addEventListener('click', onShape);
+        setFrame(ratio);
+
+        function clamp() {
+          var s = base * z;
+          var minX = fw - src.w * s, minY = fh - src.h * s;
+          tx = Math.min(0, Math.max(minX, tx));
+          ty = Math.min(0, Math.max(minY, ty));
+        }
+        function paint() {
+          clamp();
+          img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (base * z) + ')';
+        }
+        // Zoom about the frame's centre so the subject doesn't drift away.
+        function setZoom(nz) {
+          var cx = fw / 2, cy = fh / 2;
+          var oldS = base * z, newS = base * Math.max(1, nz);
+          tx = cx - (cx - tx) * (newS / oldS);
+          ty = cy - (cy - ty) * (newS / oldS);
+          z = Math.max(1, nz);
+          paint();
+        }
+        paint();
+
+        // ---- pointer drag + pinch ----
+        var pts = {}, startDist = 0, startZoom = 1, last = null;
+        function onDown(e) {
+          stage.setPointerCapture(e.pointerId);
+          pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+          var ids = Object.keys(pts);
+          if (ids.length === 2) {
+            startDist = dist(pts[ids[0]], pts[ids[1]]);
+            startZoom = z;
+          } else {
+            last = { x: e.clientX, y: e.clientY };
+            stage.classList.add('dragging');
+          }
+        }
+        function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+        function onMove(e) {
+          if (!pts[e.pointerId]) return;
+          pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+          var ids = Object.keys(pts);
+          if (ids.length === 2 && startDist) {
+            var d = dist(pts[ids[0]], pts[ids[1]]);
+            setZoom(startZoom * (d / startDist));
+            zoom.value = Math.min(4, z);
+          } else if (last) {
+            tx += e.clientX - last.x;
+            ty += e.clientY - last.y;
+            last = { x: e.clientX, y: e.clientY };
+            paint();
+          }
+        }
+        function onUp(e) {
+          delete pts[e.pointerId];
+          if (Object.keys(pts).length < 2) startDist = 0;
+          if (!Object.keys(pts).length) { last = null; stage.classList.remove('dragging'); }
+        }
+        function onZoomInput() { setZoom(parseFloat(zoom.value) || 1); }
+
+        stage.addEventListener('pointerdown', onDown);
+        stage.addEventListener('pointermove', onMove);
+        stage.addEventListener('pointerup', onUp);
+        stage.addEventListener('pointercancel', onUp);
+        zoom.addEventListener('input', onZoomInput);
+
+        function teardown() {
+          stage.removeEventListener('pointerdown', onDown);
+          stage.removeEventListener('pointermove', onMove);
+          stage.removeEventListener('pointerup', onUp);
+          stage.removeEventListener('pointercancel', onUp);
+          zoom.removeEventListener('input', onZoomInput);
+          shapeBar.removeEventListener('click', onShape);
+          shapeBar.hidden = true;
+          shapeBar.innerHTML = '';
+          document.getElementById('cropUse').onclick = null;
+          document.getElementById('cropCancel').onclick = null;
+          modal.hidden = true;
+          img.removeAttribute('src');
+        }
+
+        document.getElementById('cropCancel').onclick = function () { teardown(); resolve(null); };
+        document.getElementById('cropUse').onclick = function () {
+          clamp();
+          var s = base * z;
+          // Frame rectangle expressed back in source-image pixels.
+          var sx = -tx / s, sy = -ty / s, sw = fw / s, sh = fh / s;
+          // Cap the *longer* edge: hero is 9:16, so capping width alone would
+          // still let a 1600×2844 file through.
+          var outW = Math.min(CROP_MAX_EDGE, sw);
+          var outH = outW / ratio;
+          if (outH > CROP_MAX_EDGE) { outH = CROP_MAX_EDGE; outW = outH * ratio; }
+          outW = Math.max(1, Math.round(outW));
+          outH = Math.max(1, Math.round(outH));
+          var out = document.createElement('canvas');
+          out.width = outW; out.height = outH;
+          out.getContext('2d').drawImage(src.canvas, sx, sy, sw, sh, 0, 0, outW, outH);
+          teardown();
+          out.toBlob(function (blob) { resolve(blob); }, 'image/jpeg', 0.9);
+        };
+
+        modal.hidden = false;
+      });
+    }).catch(function () {
+      return file; // if anything about decoding fails, upload the original
+    });
+  }
+
+  // Slots uploaded without cropping, only scaled down (the cover cartoon joins
+  // these on templates where it's a cut-out; see applySlots).
+  var SHRINK_ONLY = {};
+
+  // Pre-wedding frames differ by position — the same layout in every
+  // template that has them: 1st the tall arch (4:5), 2nd + 3rd portraits
+  // (3:4), 4th wide (16:10), then portraits, an odd last one going wide; a
+  // pair of photos puts the 2nd wide too. `count` is the total in the list.
+  function preWeddingRatio(i, count) {
+    var k = i + 1;
+    if (k === 1) return 4 / 5;
+    if (k === 2) return count === 2 ? 16 / 10 : 3 / 4;
+    if (k === 4) return 16 / 10;
+    if (k >= 5 && k % 2 === 1 && k === count) return 16 / 10;
+    return 3 / 4;
+  }
+
+  // Resolves with a JPEG Blob whose long edge is at most CROP_MAX_EDGE.
+  function shrinkImage(file) {
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () {
+      return createImageBitmap(file);
+    }).then(function (bmp) {
+      var scale = Math.min(1, CROP_MAX_EDGE / Math.max(bmp.width, bmp.height));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * scale));
+      c.height = Math.max(1, Math.round(bmp.height * scale));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      if (bmp.close) bmp.close();
+      // PNG stays PNG so a cut-out (transparent) cartoon keeps its transparency.
+      var type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      return new Promise(function (resolve) { c.toBlob(resolve, type, 0.85); });
+    }).then(function (blob) {
+      return blob || file;
+    }).catch(function () {
+      return file; // if decoding fails, upload the original (the Worker caps size)
+    });
+  }
+
+  // opts.ratio overrides the slot's crop ratio (a gallery spot's own shape);
+  // opts.shapes offers a choice of frame shapes instead (see cropToRatio);
+  // opts.replace is the URL of an existing list photo this upload replaces.
+  function uploadPhoto(slot, file, statusEl, opts) {
+    opts = opts || {};
+    var isImage = file.type && file.type.indexOf('image/') === 0 &&
+      typeof createImageBitmap === 'function';
+    if (isImage && SHRINK_ONLY[slot]) {
+      setPhotoStatus(statusEl, 'Preparing…');
+      return shrinkImage(file).then(function (blob) {
+        var ext = blob.type === 'image/png' ? '.png' : '.jpg';
+        var named = blob === file ? file : new File([blob],
+          (file.name || 'photo').replace(/\.[^.]+$/, '') + ext, { type: blob.type || 'image/jpeg' });
+        return uploadPhotoRaw(slot, named, statusEl, opts.replace);
+      });
+    }
+    var ratio = opts.ratio || CROP_RATIOS[slot];
+    if (!ratio || !isImage) {
+      return uploadPhotoRaw(slot, file, statusEl, opts.replace);
+    }
+    setPhotoStatus(statusEl, 'Preparing…');
+    return cropToRatio(file, ratio, opts.shapes).then(function (blob) {
+      if (!blob) { setPhotoStatus(statusEl, ''); return null; } // cancelled
+      var named = new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg',
+        { type: 'image/jpeg' });
+      return uploadPhotoRaw(slot, named, statusEl, opts.replace);
+    });
+  }
+
+  function uploadPhotoRaw(slot, file, statusEl, replace) {
     var fd = new FormData();
     fd.append('slot', slot);
     fd.append('file', file);
+    if (replace) fd.append('replace', replace);
     setPhotoStatus(statusEl, 'Uploading…');
     return fetch('/api/my-invite/photo', { method: 'POST', body: fd })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
@@ -672,19 +1235,148 @@
     img.hidden = !storyPhotoUrl;
     empty.hidden = !!storyPhotoUrl;
     removeBtn.hidden = !storyPhotoUrl;
+    document.getElementById('storyPhotoCrop').hidden = !storyPhotoUrl;
+  }
+
+  // Move ‹ › (and ✂ re-crop, when the slot crops) under each list photo.
+  function tileTools(i, count, canCrop) {
+    return '<div class="tile-tools">' +
+      '<button type="button" class="tile-move" data-i="' + i + '" data-dir="-1" title="Move earlier"' +
+      (i === 0 ? ' disabled' : '') + '>‹</button>' +
+      (canCrop ? '<button type="button" class="tile-crop" data-i="' + i + '" title="Crop &amp; zoom">✂ Crop</button>' : '') +
+      '<button type="button" class="tile-move" data-i="' + i + '" data-dir="1" title="Move later"' +
+      (i === count - 1 ? ' disabled' : '') + '>›</button>' +
+      '</div>';
   }
 
   function renderGalleryGrid() {
     var host = document.getElementById('galleryGrid');
-    host.innerHTML = galleryPhotos.map(function (photoUrl) {
+    host.innerHTML = galleryPhotos.map(function (photoUrl, i) {
       return '<div class="photo-cell">' +
-        '<div class="photo-tile"><img src="' + escAttr(photoUrl) + '">' +
+        '<div class="photo-tile"><span class="tile-num">' + (i + 1) + '</span><img src="' + escAttr(photoUrl) + '">' +
         '<button type="button" class="gallery-remove" data-url="' + escAttr(photoUrl) + '" title="Remove">✕</button></div>' +
+        tileTools(i, galleryPhotos.length, true) +
         '<input class="cap-input" type="text" maxlength="180" placeholder="Caption (optional)" ' +
         'data-url="' + escAttr(photoUrl) + '" value="' + escAttr(galleryCaptions[photoUrl] || '') + '">' +
         '</div>';
     }).join('');
   }
+
+  function renderPreWeddingGrid() {
+    var host = document.getElementById('preWeddingGrid');
+    host.innerHTML = preWeddingPhotos.map(function (photoUrl, i) {
+      return '<div class="photo-cell">' +
+        '<div class="photo-tile"><span class="tile-num">' + (i + 1) + '</span><img src="' + escAttr(photoUrl) + '">' +
+        '<button type="button" class="gallery-remove" data-url="' + escAttr(photoUrl) + '" title="Remove">✕</button></div>' +
+        tileTools(i, preWeddingPhotos.length, true) +
+        '</div>';
+    }).join('');
+  }
+
+  /* ── Reorder + re-crop for the photo lists ──────────────────
+     The arrays are reassigned elsewhere (filter on delete), so reach them
+     through accessors rather than holding a reference. */
+  var PHOTO_LISTS = {
+    gallery: {
+      get: function () { return galleryPhotos; }, set: function (v) { galleryPhotos = v; },
+      render: function () { renderGalleryGrid(); }, statusId: 'galleryPhotoStatus',
+    },
+    prewedding: {
+      get: function () { return preWeddingPhotos; }, set: function (v) { preWeddingPhotos = v; },
+      render: function () { renderPreWeddingGrid(); }, statusId: 'preWeddingPhotoStatus',
+    },
+  };
+
+  // Each heart spot has its own shape (4:3 lobes, square middle, 3:2 lower
+  // rows), declared per template as slots.galleryRatios. Cropping to the spot
+  // a photo lands in means the frame shows exactly what was framed.
+  var galleryRatios = null;
+  function galleryRatio(i) {
+    return (galleryRatios && galleryRatios[i]) || CROP_RATIOS.gallery;
+  }
+  // Templates without fixed spots size each gallery tile to its photo (one,
+  // two or three rows tall), so the couple picks the shape while cropping.
+  var GALLERY_SHAPES = [
+    { label: 'Square', ratio: 1 }, { label: 'Tall', ratio: 2 / 3 }, { label: 'Wide', ratio: 2 },
+  ];
+  function galleryCropOpts(i) {
+    return galleryRatios ? { ratio: galleryRatio(i) } : { ratio: 1, shapes: GALLERY_SHAPES };
+  }
+
+  // Order saves go out one at a time, each carrying the order as it stands
+  // when sent — quick taps can't land at the Worker out of sequence.
+  var orderChain = Promise.resolve();
+  function movePhoto(slot, i, dir) {
+    var L = PHOTO_LISTS[slot];
+    var prev = L.get();
+    var j = i + dir;
+    if (j < 0 || j >= prev.length) return;
+    var next = prev.slice();
+    next[i] = prev[j]; next[j] = prev[i];
+    L.set(next);
+    L.render();
+    pushPreviewData();
+    var statusEl = document.getElementById(L.statusId);
+    orderChain = orderChain.then(function () {
+      return fetch('/api/my-invite/photo/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slot: slot, urls: L.get() }),
+      }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
+        .then(function (res) {
+          if (res.status === 401) { location.href = '/my.html'; return; }
+          if (!res.ok) throw new Error(res.d.error || 'Could not save the new order');
+          setPhotoStatus(statusEl, '');
+        })
+        .catch(function (err) {
+          L.set(prev);
+          L.render();
+          pushPreviewData();
+          setPhotoStatus(statusEl, err.message, true);
+        });
+    });
+  }
+
+  // Re-crop a list photo already uploaded: load it back into the crop screen,
+  // then upload the result in its place (same spot, and for the gallery the
+  // same caption).
+  function recropListPhoto(slot, i) {
+    var L = PHOTO_LISTS[slot];
+    var photoUrl = L.get()[i];
+    var statusEl = document.getElementById(L.statusId);
+    if (!photoUrl) return;
+    var opts = slot === 'gallery' ? galleryCropOpts(i)
+      : { ratio: preWeddingRatio(i, L.get().length) };
+    opts.replace = photoUrl;
+    setPhotoStatus(statusEl, 'Loading photo…');
+    fetch(photoUrl)
+      .then(function (r) { if (!r.ok) throw new Error('Could not load that photo'); return r.blob(); })
+      .then(function (blob) {
+        var file = new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
+        return uploadPhoto(slot, file, statusEl, opts);
+      })
+      .then(function (d) {
+        if (!d) return;
+        L.set(L.get().map(function (u) { return u === photoUrl ? d.url : u; }));
+        if (slot === 'gallery' && galleryCaptions[photoUrl]) {
+          galleryCaptions[d.url] = galleryCaptions[photoUrl];
+          delete galleryCaptions[photoUrl];
+        }
+        L.render();
+        pushPreviewData();
+      })
+      .catch(function (err) { setPhotoStatus(statusEl, err.message, true); });
+  }
+
+  ['galleryGrid', 'preWeddingGrid'].forEach(function (id) {
+    var slot = id === 'galleryGrid' ? 'gallery' : 'prewedding';
+    document.getElementById(id).addEventListener('click', function (e) {
+      var move = e.target.closest('.tile-move');
+      if (move) { movePhoto(slot, parseInt(move.dataset.i, 10), parseInt(move.dataset.dir, 10)); return; }
+      var crop = e.target.closest('.tile-crop');
+      if (crop) recropListPhoto(slot, parseInt(crop.dataset.i, 10));
+    });
+  });
 
   document.getElementById('heroPhotoInput').addEventListener('change', function () {
     var file = this.files[0];
@@ -748,6 +1440,25 @@
     });
   });
 
+  // Re-crop the current story photo without uploading it again.
+  document.getElementById('storyPhotoCrop').addEventListener('click', function () {
+    if (!storyPhotoUrl) return;
+    var statusEl = document.getElementById('storyPhotoStatus');
+    setPhotoStatus(statusEl, 'Loading photo…');
+    fetch(storyPhotoUrl)
+      .then(function (r) { if (!r.ok) throw new Error('Could not load that photo'); return r.blob(); })
+      .then(function (blob) {
+        return uploadPhoto('story', new File([blob], 'story.jpg', { type: blob.type || 'image/jpeg' }), statusEl);
+      })
+      .then(function (d) {
+        if (!d) return;
+        storyPhotoUrl = d.url;
+        renderStoryPhotoBox();
+        pushPreviewData();
+      })
+      .catch(function (err) { setPhotoStatus(statusEl, err.message, true); });
+  });
+
   document.getElementById('storyPhotoRemove').addEventListener('click', function () {
     if (!storyPhotoUrl) return;
     deletePhoto(storyPhotoUrl).then(function () {
@@ -771,13 +1482,44 @@
     var chain = Promise.resolve();
     files.forEach(function (file) {
       chain = chain.then(function () {
-        return uploadPhoto('gallery', file, statusEl).then(function (d) {
+        return uploadPhoto('gallery', file, statusEl, galleryCropOpts(galleryPhotos.length)).then(function (d) {
           if (!d) return;
           galleryPhotos.push(d.url);
           renderGalleryGrid();
           pushPreviewData();
         });
       });
+    });
+  });
+
+  document.getElementById('preWeddingPhotoInput').addEventListener('change', function () {
+    var files = Array.prototype.slice.call(this.files);
+    this.value = '';
+    if (!files.length) return;
+    var statusEl = document.getElementById('preWeddingPhotoStatus');
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        // Cropped to the frame it will fill, counting it as the last photo.
+        var n = preWeddingPhotos.length;
+        return uploadPhoto('prewedding', file, statusEl, { ratio: preWeddingRatio(n, n + 1) }).then(function (d) {
+          if (!d) return;
+          preWeddingPhotos.push(d.url);
+          renderPreWeddingGrid();
+          pushPreviewData();
+        });
+      });
+    });
+  });
+
+  document.getElementById('preWeddingGrid').addEventListener('click', function (e) {
+    var btn = e.target.closest('.gallery-remove');
+    if (!btn) return;
+    var photoUrl = btn.dataset.url;
+    deletePhoto(photoUrl).then(function () {
+      preWeddingPhotos = preWeddingPhotos.filter(function (u) { return u !== photoUrl; });
+      renderPreWeddingGrid();
+      pushPreviewData();
     });
   });
 
@@ -810,15 +1552,89 @@
       s.classList.toggle('active', (s.dataset.bg || '') === (bg || ''));
     });
   }
+  function markKmFontSwatch(font) {
+    document.querySelectorAll('#kmFontSwatches .font-swatch').forEach(function (s) {
+      s.classList.toggle('active', s.dataset.kmfont === (font || 'classic'));
+    });
+  }
   function markFontSwatch(font) {
-    document.querySelectorAll('.font-swatch').forEach(function (s) {
+    document.querySelectorAll('#fontSwatches .font-swatch').forEach(function (s) {
       s.classList.toggle('active', s.dataset.font === (font || 'classic'));
     });
   }
 
-  fetch('/api/my-invite')
-    .then(function (r) { if (r.status === 401) { location.href = '/my.html'; return null; } return r.json(); })
-    .then(function (d) {
+  /* ── What each template can actually show ──────────────────
+     Templates differ in presentation, not in content model, so there is one
+     editor — but it has to know which slots a given template renders, or it
+     offers uploads that go nowhere. Those capabilities are declared per
+     template as "slots" in templates.json; anything left undeclared falls
+     back to the defaults below, so a new template only states its exceptions.
+
+     portraits defaults to false because exactly one template (angkor-royal)
+     has the groomPh/bridePh/animePh/groomNowPh/brideNowPh elements — and
+     invite.js's hydrateSlotPhoto() only fills an element that already exists,
+     it never creates one. */
+  var DEFAULT_SLOTS = { heroPhoto: true, portraits: false, gallery: 6, journey: false, contacts: false,
+    preWedding: false, bilingual: false, coverArt: false };
+
+  function applySlots(slots) {
+    var s = {};
+    Object.keys(DEFAULT_SLOTS).forEach(function (k) { s[k] = DEFAULT_SLOTS[k]; });
+    Object.keys(slots || {}).forEach(function (k) { s[k] = slots[k]; });
+
+    function toggle(id, on) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = !on;
+    }
+    toggle('heroPhotoSection', s.heroPhoto);
+    // coverArt (sakura-romance): the "anime" upload becomes the cartoon of the
+    // couple that stands on the illustrated cover. It is uploaded uncropped and,
+    // if it's a PNG, stays a PNG — a transparent background lets the painted
+    // scene show around them.
+    if (s.coverArt && !s.portraits) {
+      SHRINK_ONLY.anime = true;
+      var animeLabel = document.querySelector('#animePhotoSection > label');
+      var animeSub = document.querySelector('#animePhotoSection > .design-sub');
+      var animeEmpty = document.getElementById('animePhotoEmpty');
+      if (animeLabel) animeLabel.textContent = 'Cover cartoon · រូបគំនូរគូស្វាមីភរិយា';
+      if (animeSub) animeSub.innerHTML = 'A cartoon of you both, standing on the cover in place of the drawn couple. ' +
+        'A PNG with a transparent background looks best. ' +
+        '<span class="km">រូបគំនូររបស់អ្នកទាំងពីរ នៅលើទំព័រមុខ។</span>';
+      if (animeEmpty) animeEmpty.textContent = 'No cartoon yet — the cover shows the template’s drawn couple.';
+    }
+    ['groomPhotoSection', 'bridePhotoSection', 'animePhotoSection',
+     'groomnowPhotoSection', 'bridenowPhotoSection']
+      .forEach(function (id) { toggle(id, s.portraits); });
+    toggle('animePhotoSection', s.portraits || s.coverArt);
+    toggle('journeySection', s.journey);
+    toggle('contactsSection', s.contacts);
+    toggle('preWeddingSection', s.preWedding);
+    toggle('kmFontSection', s.bilingual);
+    galleryRatios = Array.isArray(s.galleryRatios) ? s.galleryRatios : null;
+    // Khmer fields on schedule rows only mean something on templates with a
+    // language switch.
+    document.body.classList.toggle('no-km', !s.bilingual);
+
+    var hint = document.getElementById('galleryHint');
+    if (hint && s.gallery) {
+      hint.textContent = 'This design lays out ' + s.gallery + ' photos' +
+        (s.gallery === 11 ? ' in a heart' : '') + '. ' +
+        'Add more and the extras appear below. Use ‹ › to change the order and ✂ Crop to reframe a photo. ' +
+        'ដាក់រូបថត ' + s.gallery + ' សន្លឹក។';
+      hint.hidden = false;
+    }
+    return s;
+  }
+
+  Promise.all([
+    fetch('/api/my-invite')
+      .then(function (r) { if (r.status === 401) { location.href = '/my.html'; return null; } return r.json(); }),
+    // A missing or malformed manifest must not break the editor — fall back to
+    // the defaults and show every slot, which is what it did before.
+    fetch('/templates.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+  ])
+    .then(function (both) {
+      var d = both[0], templates = both[1] || [];
       if (!d) return;
       if (!d.ok) {
         show('err', 'Please go back to <a href="/my.html">My invitation</a> and sign in again.');
@@ -831,20 +1647,42 @@
       style = c.style || {};
       if (style.bg) markSwatch(style.bg);
       markFontSwatch(style.fontPair);
+      markKmFontSwatch(style.kmFont);
       if (style.fontScale) {
         document.getElementById('fontScale').value = style.fontScale;
         document.getElementById('fsVal').textContent = Math.round(style.fontScale * 100) + '%';
       }
 
       if (form.elements.story) form.elements.story.value = c.story || '';
-      schedule = (Array.isArray(c.schedule) && c.schedule.length ? c.schedule : SAMPLE_SCHEDULE.slice(0, 4))
-        .map(function (it) { return { time: it.time || '', title: it.title || '', desc: it.desc || '' }; });
-      renderScheduleList();
 
-      // These templates' hero sections are purely typographic — no photo slot to fill.
-      if (['emerald-wreath', 'champa-blossom', 'sakura-romance', 'ivory-vows'].indexOf(d.templateId) !== -1) {
-        document.getElementById('heroPhotoSection').hidden = true;
+      if (scheduleEditor) {
+        scheduleEditor.set(Array.isArray(c.schedule) && c.schedule.length
+          ? c.schedule
+          : SAMPLE_SCHEDULE.slice(0, 4).map(function (s) { return { time: s.key, title: s.title, desc: s.desc }; }));
       }
+      if (journeyEditor) {
+        journeyEditor.set(Array.isArray(c.journey) && c.journey.length
+          ? c.journey
+          : SAMPLE_JOURNEY.slice(0, 4).map(function (s) { return { when: s.key, title: s.title, desc: s.desc }; }));
+      }
+
+      // Two cards, always — seeded from the couple's own names so the section
+      // is useful the moment they open it.
+      var saved = Array.isArray(c.contacts) ? c.contacts : [];
+      contacts = [0, 1].map(function (i) {
+        var s = saved[i] || {};
+        return {
+          name: s.name || (i === 0 ? (c.coupleA || '') : (c.coupleB || '')),
+          role: s.role || CONTACT_ROLES[i],
+          phone: s.phone || '',
+          telegram: s.telegram || '',
+        };
+      });
+      renderContacts();
+
+      var tpl = templates.filter(function (t) { return t.id === d.templateId; })[0];
+      applySlots(tpl && tpl.slots);
+
       heroPhotoUrl = c.heroImage || '';
       storyPhotoUrl = c.storyImage || '';
       groomPhotoUrl = c.groomImage || '';
@@ -855,6 +1693,7 @@
       musicUrl = c.musicUrl || '';
       galleryPhotos = Array.isArray(c.gallery) ? c.gallery.slice() : [];
       galleryCaptions = (c.galleryCaptions && typeof c.galleryCaptions === 'object') ? c.galleryCaptions : {};
+      preWeddingPhotos = Array.isArray(c.preWedding) ? c.preWedding.slice() : [];
       renderHeroPhotoBox();
       renderStoryPhotoBox();
       renderGroomPhotoBox();
@@ -864,6 +1703,7 @@
       renderBridenowPhotoBox();
       renderMusicBox();
       renderGalleryGrid();
+      renderPreWeddingGrid();
 
       previewFrame.src = d.inviteUrl;
       document.getElementById('previewWrap').hidden = false;
@@ -881,6 +1721,13 @@
   document.getElementById('bgCustom').addEventListener('input', function () {
     style.bg = this.value;
     markSwatch(null);
+    pushPreview();
+  });
+  document.getElementById('kmFontSwatches').addEventListener('click', function (e) {
+    var btn = e.target.closest('.font-swatch');
+    if (!btn) return;
+    style.kmFont = btn.dataset.kmfont === 'classic' ? undefined : btn.dataset.kmfont;
+    markKmFontSwatch(btn.dataset.kmfont);
     pushPreview();
   });
   document.getElementById('fontSwatches').addEventListener('click', function (e) {
@@ -901,14 +1748,30 @@
     setTimeout(function () { pushPreview(); pushPreviewData(); }, 300);
   });
 
+  // On a short screen the fixed save bar can sit on top of the field being
+  // typed into, so step it out of the way while a text field has focus.
+  // Capture phase — focus/blur don't bubble.
+  document.addEventListener('focus', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) document.body.classList.add('typing');
+  }, true);
+  document.addEventListener('blur', function () {
+    document.body.classList.remove('typing');
+  }, true);
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!form.reportValidity()) return;
     var btn = document.getElementById('saveBtn');
+    var btnLabel = btn.textContent;
+    var restore = function () { btn.disabled = false; btn.textContent = btnLabel; };
     btn.disabled = true;
+    btn.textContent = 'Saving… · កំពុងរក្សាទុក';
     var data = Object.fromEntries(new FormData(form).entries());
     data.style = style;
-    data.schedule = schedule;
+    data.schedule = scheduleEditor ? scheduleEditor.get() : [];
+    data.journey = journeyEditor ? journeyEditor.get() : [];
+    data.contacts = contacts;
     data.galleryCaptions = galleryCaptions;
     fetch('/api/my-invite', {
       method: 'POST',
@@ -917,15 +1780,67 @@
     })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
       .then(function (res) {
-        btn.disabled = false;
+        restore();
         if (res.status === 401) { location.href = '/my.html'; return; }
         if (!res.ok) throw new Error(res.d.error || 'Something went wrong');
         show('ok', '✅ Your changes are live! <a href="' + res.d.inviteUrl + '">View your invitation →</a>' +
           '<br><span class="km">ការកែប្រែរបស់អ្នកដំណើរការហើយ!</span>');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       })
-      .catch(function (err) { btn.disabled = false; show('err', err.message); });
+      .catch(function (err) { restore(); show('err', err.message); });
   });
+
+  /* ---- Guest wishes: list + delete ---- */
+  var wishList = document.getElementById('wishAdminList');
+  function escText(s) {
+    var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML;
+  }
+  function wishWhen(at) {
+    var d = new Date(String(at || '').replace(' ', 'T') + 'Z');
+    return isNaN(d) ? '' : d.toLocaleString('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+  }
+  function renderWishAdmin(wishes) {
+    if (!wishes.length) {
+      wishList.innerHTML = '<p class="sched-empty">No wishes yet · មិនទាន់មានពរនៅឡើយ</p>';
+      return;
+    }
+    wishList.innerHTML = wishes.map(function (w) {
+      return '<div class="wish-row" data-id="' + Number(w.id) + '">' +
+        '<div class="wish-body"><p class="wish-msg">' + escText(w.message) + '</p>' +
+        '<div class="wish-meta">— ' + escText(w.who) + ' · ' + escText(wishWhen(w.created_at)) + '</div></div>' +
+        '<button type="button" class="wish-del">Delete · លុប</button></div>';
+    }).join('');
+  }
+  function loadWishAdmin() {
+    fetch('/api/my-invite/wishes')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error || 'Could not load wishes');
+        renderWishAdmin(d.wishes || []);
+      })
+      .catch(function (err) { wishList.innerHTML = '<p class="sched-empty">' + escText(err.message) + '</p>'; });
+  }
+  wishList.addEventListener('click', function (e) {
+    var btn = e.target.closest('.wish-del');
+    if (!btn) return;
+    var row = btn.closest('.wish-row');
+    var who = row.querySelector('.wish-meta').textContent;
+    if (!confirm('Delete this wish ' + who + '?\nលុបពរនេះមែនទេ? This can\'t be undone.')) return;
+    btn.disabled = true;
+    fetch('/api/my-invite/wish/delete', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: Number(row.dataset.id) }),
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.d.error || 'Could not delete');
+        row.remove();
+        if (!wishList.querySelector('.wish-row')) renderWishAdmin([]);
+      })
+      .catch(function (err) { btn.disabled = false; alert(err.message); });
+  });
+  loadWishAdmin();
 })();
 </script>
 </body>
