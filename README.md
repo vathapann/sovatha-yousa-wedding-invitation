@@ -65,6 +65,25 @@ curl -s -X POST https://<host>/api/admin/domains \
 Custom domains serve the invitation at their root (`vibol-srey.com/sok-dara` for
 guests). `run_worker_first` in `wrangler.jsonc` makes this possible — don't remove it.
 
+### Same invitation, different date (`clone-invite.sh`)
+
+For a couple with two event days, clone the invitation once per extra date. The copy
+has its own access code, dashboard, guest list, RSVPs and wishes; photos are shared.
+
+```sh
+# One time: create the copy (prints both access codes + the copy's dashboard link)
+./clone-invite.sh sovatha-yousa sovatha-yousa-26oct 2026-10-26
+
+# After editing the original: push its latest content to the copy
+# (keeps the copy's date, schedule, venue, slug, access code, guests, RSVPs and wishes)
+./clone-invite.sh --sync sovatha-yousa sovatha-yousa-26oct
+```
+
+Edit only the original — a sync overwrites anything edited in the copy's portal,
+except the order of the day and the venue, which each invitation keeps (edit them
+in each portal).
+Both commands target production; append `--local` for the dev DB.
+
 ### Config fields (`invites.config_json`)
 
 `coupleA`, `coupleB`, `coupleAKm`, `coupleBKm`, `dateISO`, `dateDisplay` (auto-derived),

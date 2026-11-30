@@ -18,7 +18,7 @@
       <div class="topbar-links">
         <a href="#templates" class="nav-link" data-nav="templates" data-en="Templates" data-km="គំរូ">Templates</a>
         <a href="#features" class="nav-link" data-nav="features" data-en="Features" data-km="លក្ខណៈពិសេស">Features</a>
-        <a href="#reviews" class="nav-link" data-nav="reviews" data-en="Reviews" data-km="មតិយោបល់">Reviews</a>
+        <a href="#reviews" class="nav-link" data-nav="reviews" hidden data-en="Reviews" data-km="មតិយោបល់">Reviews</a>
         <a href="#offer" class="nav-link" data-nav="offer" data-en="What We Offer" data-km="អ្វីដែលយើងផ្តល់ជូន">What We Offer</a>
       </div>
       <div class="topbar-actions">
@@ -90,8 +90,10 @@
     </section>
 
     <!-- PLACEHOLDER testimonials — replace the quotes/names below with real
-         couples' reviews as they come in. Layout: dark band, 3-column grid. -->
-    <section id="reviews" class="reviews-section">
+         couples' reviews as they come in. Layout: dark band, 3-column grid.
+         Hidden until there are real reviews: remove `hidden` here and on the
+         two "Reviews" nav links (below and in site-header.js) to show it. -->
+    <section id="reviews" class="reviews-section" hidden>
       <p class="reviews-eyebrow" data-en="Happy Couples" data-km="គូស្វាមីភរិយាដែលរីករាយ">Happy Couples</p>
       <h2 class="reviews-title" data-en="Weddings That Started Here" data-km="អាពាហ៍ពិពាហ៍ដែលចាប់ផ្តើមពីទីនេះ">Weddings That Started Here</h2>
       <div class="reviews-grid">
@@ -223,6 +225,20 @@
       </div>
     </section>
 
+    <section id="purpose" class="purpose-section" aria-labelledby="purpose-title">
+      <h2 id="purpose-title" class="section-title" data-en="Our Purpose" data-km="គោលបំណងរបស់យើង">Our Purpose</h2>
+      <div class="purpose-grid">
+        <article class="purpose-card">
+          <h3 data-en="Mission" data-km="បេសកកម្ម">Mission</h3>
+          <p data-en="To create meaningful and memorable wedding experiences through personalized digital invitations that allow couples to share their love, story, and gratitude with every guest." data-km="បង្កើតបទពិសោធន៍អាពាហ៍ពិពាហ៍ដែលមានអត្ថន័យ និងគួរឱ្យចងចាំ តាមរយៈប័ណ្ណអញ្ជើញឌីជីថលដែលរចនាតាមបំណង ដើម្បីឱ្យគូស្វាមីភរិយាអាចចែករំលែកសេចក្តីស្រឡាញ់ រឿងរ៉ាវ និងការដឹងគុណរបស់ពួកគេជាមួយភ្ញៀវគ្រប់រូប។">To create meaningful and memorable wedding experiences through personalized digital invitations that allow couples to share their love, story, and gratitude with every guest.</p>
+        </article>
+        <article class="purpose-card">
+          <h3 data-en="Vision" data-km="ចក្ខុវិស័យ">Vision</h3>
+          <p data-en="To modernize the Cambodian wedding experience by making invitations more convenient and affordable, while reducing reliance on traditional printed invitations." data-km="ធ្វើឱ្យបទពិសោធន៍អាពាហ៍ពិពាហ៍នៅកម្ពុជាកាន់តែទំនើប ដោយធ្វើឱ្យប័ណ្ណអញ្ជើញកាន់តែងាយស្រួលប្រើ និងមានតម្លៃសមរម្យ ព្រមទាំងកាត់បន្ថយការពឹងផ្អែកលើប័ណ្ណអញ្ជើញបោះពុម្ពបែបប្រពៃណី។">To modernize the Cambodian wedding experience by making invitations more convenient and affordable, while reducing reliance on traditional printed invitations.</p>
+        </article>
+      </div>
+    </section>
+
     <section id="offer" class="offer-section">
       <h2 class="section-title" data-en="What We Offer" data-km="អ្វីដែលយើងផ្តល់ជូន">What We Offer</h2>
       <p class="offer-copy" data-en="Choose a ready-made template, and we customize it with your names, date, venue, and photos. You get a fully hosted, shareable invitation link — no coding, no design work, delivered within 24 hours of purchase." data-km="ជ្រើសរើសគំរូដែលរួចរាល់ រួចយើងកែសម្រួលឱ្យសមស្របតាមឈ្មោះ កាលបរិច្ឆេទ ទីតាំង និងរូបភាពរបស់អ្នក។ អ្នកនឹងទទួលបានតំណប័ណ្ណអញ្ជើញដែលបង្ហោះរួចរាល់ អាចចែករំលែកបាន — មិនចាំបាច់សរសេរកូដ ឬរចនា ដឹកជញ្ជូនក្នុងរយៈពេល 24 ម៉ោងក្រោយពេលទិញ។">
@@ -233,6 +249,7 @@
     </section>
 
     <footer class="store-footer">
+      <p><a href="#purpose" data-en="Our Purpose" data-km="គោលបំណងរបស់យើង">Our Purpose</a></p>
       <p><span data-en="Questions? Email" data-km="មានសំណួរ? អ៊ីមែល">Questions? Email</span> <a href="mailto:sovathapann@gmail.com">sovathapann@gmail.com</a></p>
       <p><a href="/my.html" data-en="My invitation (customer sign in)" data-km="ប័ណ្ណរបស់ខ្ញុំ (ចូលប្រើសម្រាប់អតិថិជន)">My invitation (customer sign in)</a></p>
       <p><a href="/LICENSE.md" data-en="Template License Terms" data-km="លក្ខខណ្ឌអាជ្ញាប័ណ្ណគំរូ">Template License Terms</a></p>

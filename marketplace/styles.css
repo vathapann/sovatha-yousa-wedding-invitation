@@ -575,6 +575,62 @@ body.km {
   line-height: 1.8;
 }
 
+/* ---- Mission / Vision ---- */
+.purpose-section {
+  scroll-margin-top: 120px;
+  padding: 64px 24px;
+  background: #f5ede4;
+}
+
+.purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 780px;
+  margin: 30px auto 0;
+}
+
+.purpose-card {
+  padding: 28px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.purpose-card h3 {
+  margin: 0 0 14px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.purpose-card p {
+  margin: 0;
+  line-height: 1.8;
+  font-size: 0.98rem;
+}
+
+body.km .purpose-section h2,
+body.km .purpose-card h3 {
+  font-family: "Noto Sans Khmer", sans-serif;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .purpose-section {
+    padding: 44px 16px;
+  }
+
+  .purpose-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .purpose-card {
+    padding: 24px;
+  }
+}
+
 /* ---- Reviews (testimonial cards on a warm band) ---- */
 .reviews-section {
   scroll-margin-top: 80px;
@@ -849,3 +905,6 @@ body.km .review-quote {
     flex-wrap: wrap;
   }
 }
+
+/* `hidden` must win over component display rules (e.g. hidden store sections/links). */
+[hidden]{display:none !important;}

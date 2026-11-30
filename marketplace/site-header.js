@@ -27,7 +27,7 @@
       '<div class="topbar-links">' +
       '<a href="/#templates" class="nav-link">Templates</a>' +
       '<a href="/#features" class="nav-link">Features</a>' +
-      '<a href="/#reviews" class="nav-link">Reviews</a>' +
+      '<a href="/#reviews" class="nav-link" hidden>Reviews</a>' + // until real reviews exist
       '<a href="/#offer" class="nav-link">What We Offer</a>' +
       '</div>' +
       '<div class="topbar-actions">' +
