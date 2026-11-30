@@ -58,6 +58,24 @@
     </button>
   </div>
 
+  <!-- ═══════════════ OPENING CURTAIN (personal guest links only) ═══════════════
+       Shown when the link names a guest: "Dear <prefix> <name>" and an Open
+       Invitation button; the two panels then slide apart onto the cover.
+       initCurtain() in script.js fills and opens it; the bare link never
+       shows it. The language/music controls stay on top. -->
+  <div class="curtain" id="curtain" hidden>
+    <div class="curtain-panel curtain-l"></div>
+    <div class="curtain-panel curtain-r"></div>
+    <div class="curtain-card">
+      <p class="curtain-kicker" data-en="You&rsquo;re invited" data-km="សូមគោរពអញ្ជើញ">You&rsquo;re invited</p>
+      <p class="curtain-dear" id="curtainDear"></p>
+      <span class="curtain-rule"></span>
+      <p class="curtain-couple" id="curtainCouple"></p>
+      <button class="btn btn-primary curtain-open" id="curtainOpen" type="button"
+        data-en="Open Invitation" data-km="បើកធៀប">Open Invitation</button>
+    </div>
+  </div>
+
   <!-- background music — EDIT: place your file at assets/music.mp3 -->
   <audio id="bgMusic" loop preload="none" src="assets/music.mp3"></audio>
 
@@ -66,8 +84,8 @@
     <div class="hero-inner">
       <!-- Personalized greeting — filled from ?g=ID (see GUESTS in script.js). Hidden on the bare link. -->
       <p class="greeting" id="greeting" hidden></p>
-      <p class="eyebrow" data-en="Together with their families" data-km="រួមជាមួយក្រុមគ្រួសារទាំងសងខាង">
-        Together with their families
+      <p class="eyebrow" data-en="Save the date" data-km="សូមកត់ចំណាំកាលបរិច្ឆេទ">
+        Save the date
       </p>
       <h1 class="hero-names">
         Sovatha<span class="hero-amp">and</span>Yousa
@@ -78,10 +96,43 @@
       </p>
     </div>
 
+    <p class="hero-note" data-en="We&rsquo;d love for you to be part of our special day."
+      data-km="យើងរីករាយជាខ្លាំង ដែលបានអញ្ជើញអ្នកចូលរួមក្នុងថ្ងៃដ៏ពិសេសរបស់យើង។">
+      We&rsquo;d love for you to be part of our special day.
+    </p>
+
     <div class="scroll-cue" data-en="Scroll" data-km="អូសចុះក្រោម">
       Scroll
     </div>
   </header>
+
+  <!-- ═══════════════ PRE-WEDDING ═══════════════ -->
+  <!-- Empty frames + "Photos coming soon" are the skeleton shown until the
+       couple uploads pre-wedding photos in the editor; renderPreWedding() in
+       script.js then rebuilds the frames from INVITE.preWedding. The layout
+       is set by .prewedding in styles.css: one arched portrait, two side by
+       side, then one wide frame. -->
+  <section class="section tint" id="prewedding-sec">
+    <div class="wrap reveal">
+      <div class="center">
+        <p class="script" data-en="Before the big day" data-km="មុនថ្ងៃដ៏ពិសេស">
+          Before the big day
+        </p>
+        <h2 class="title" data-en="Pre-wedding" data-km="រូបថតមុនថ្ងៃរៀបការ">
+          Pre-wedding
+        </h2>
+      </div>
+      <div class="prewedding" id="prewedding">
+        <figure class="pw-item pw-empty"></figure>
+        <figure class="pw-item pw-empty"></figure>
+        <figure class="pw-item pw-empty"></figure>
+        <figure class="pw-item pw-empty"></figure>
+      </div>
+      <p class="subtitle pw-soon" data-en="Photos coming soon" data-km="រូបភាពនឹងមកដល់ឆាប់ៗនេះ">
+        Photos coming soon
+      </p>
+    </div>
+  </section>
 
   <!-- ═══════════════ COUNTDOWN ═══════════════ -->
   <section class="section center" id="countdown-sec">
@@ -123,6 +174,62 @@
     </svg>
   </div>
 
+  <!-- ═══════════════ PHOTO GALLERY ═══════════════ -->
+  <section class="section tint">
+    <div class="wrap-wide reveal">
+      <div class="center">
+        <p class="script" data-en="Moments" data-km="ការចងចាំ">Moments</p>
+        <h2 class="title" data-en="Our Stories" data-km="រឿងរ៉ាវរបស់យើង">
+          Our Stories
+        </h2>
+        <p class="subtitle" data-en="A few moments that brought us together"
+          data-km="ពេលវេលាមួយចំនួនដែលនាំយើងមកជួបគ្នា">
+          A few moments that brought us together
+        </p>
+      </div>
+      <!-- EDIT: drop photos in assets/gallery/ and swap each src. The picsum links are placeholders.
+           Eleven slots, laid out as a heart by .gallery in styles.css — the order
+           here is the order they fill the heart, top-left to bottom point. Keep
+           all eleven: an unfilled slot falls back to its sample photo rather
+           than leaving a gap in the silhouette. -->
+      <div class="gallery" id="gallery">
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed1/700/900" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed2/700/700" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed3/700/820" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed4/700/760" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed5/700/940" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed6/700/700" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed7/700/840" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed8/700/720" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed9/700/900" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed10/700/780" alt="Couple photo" loading="lazy" />
+        </figure>
+        <figure class="gallery-item">
+          <img src="https://picsum.photos/seed/wed11/700/800" alt="Couple photo" loading="lazy" />
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <!-- ═══════════════ WEDDING STORY ═══════════════ -->
   <section class="section">
     <div class="wrap reveal">
@@ -140,7 +247,11 @@
           this one.
         </p>
       </div>
-      <div class="timeline">
+      <!-- id="journey" so renderJourney() can target this timeline. The event
+           schedule below uses identical markup and is scoped to
+           "#schedule .timeline" — keep both scoped or one will overwrite the
+           other. -->
+      <div class="timeline" id="journey">
         <div class="t-item">
           <div class="t-when">2021</div>
           <div class="t-what">
@@ -189,48 +300,6 @@
             </p>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ PHOTO GALLERY ═══════════════ -->
-  <section class="section tint">
-    <div class="wrap-wide reveal">
-      <div class="center">
-        <p class="script" data-en="Moments" data-km="ការចងចាំ">Moments</p>
-        <h2 class="title" data-en="A few of our favourites" data-km="រូបភាពដ៏ពិសេសមួយចំនួន">
-          A few of our favourites
-        </h2>
-      </div>
-      <!-- EDIT: drop photos in assets/gallery/ and swap each src. The picsum links are placeholders. -->
-      <div class="gallery" id="gallery">
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed1/700/900" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed2/700/700" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed3/700/820" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed4/700/760" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed5/700/940" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed6/700/700" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed7/700/840" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed8/700/720" alt="Couple photo" loading="lazy" />
-        </figure>
-        <figure class="gallery-item">
-          <img src="https://picsum.photos/seed/wed9/700/900" alt="Couple photo" loading="lazy" />
-        </figure>
       </div>
     </div>
   </section>
@@ -290,13 +359,27 @@
     </div>
   </section>
 
+  <!-- ═══════════════ DRESS CODE ═══════════════ -->
+  <section class="section">
+    <div class="wrap reveal">
+      <div class="center">
+        <p class="script" data-en="What to wear" data-km="ការស្លៀកពាក់">What to wear</p>
+        <h2 class="title" data-en="Dress code" data-km="ក្រមស្លៀកពាក់">Dress code</h2>
+        <p class="muted dress-note" data-en="Come as you are, dress as you like."
+          data-km="សូមអញ្ជើញមកតាមភាពជាខ្លួនអ្នក ស្លៀកពាក់តាមចិត្តចូលចិត្ត។">
+          Come as you are, dress as you like.
+        </p>
+      </div>
+    </div>
+  </section>
+
   <!-- ═══════════════ VENUE & MAP ═══════════════ -->
   <section class="section blush">
     <div class="wrap-wide reveal">
       <div class="center">
         <p class="script" data-en="Find us" data-km="ទីតាំង">Find us</p>
-        <h2 class="title" data-en="The venue" data-km="ទីកន្លែងប្រារព្ធ">
-          The venue
+        <h2 class="title" data-en="Meet us here" data-km="ជួបយើងនៅទីនេះ">
+          Meet us here
         </h2>
       </div>
       <div class="venue-card">
@@ -329,54 +412,6 @@
           <!-- EDIT: replace src with your venue's Google Maps embed URL (Maps → Share → Embed a map) -->
           <iframe class="map-embed" title="Venue map" src="https://www.google.com/maps?q=Pursat,Cambodia&output=embed"
             loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════ DRESS CODE ═══════════════ -->
-  <section class="section">
-    <div class="wrap reveal">
-      <div class="dress-grid">
-        <div>
-          <p class="script" data-en="What to wear" data-km="ការស្លៀកពាក់">
-            What to wear
-          </p>
-          <h2 class="title" data-en="Dress code" data-km="ក្រមស្លៀកពាក់">
-            Dress code
-          </h2>
-          <p class="muted"
-            data-en="Coastal formal. Think soft, breezy fabrics in our ocean-and-blush palette. Flat or block heels are best — some of the celebration is on grass and sand."
-            data-km="ផ្លូវការបែបឆ្នេរ។ សូមជ្រើសរើសសម្លៀកបំពាក់ស្រាលៗ តាមពណ៌សមុទ្រ និងផ្កាឈូក។ ស្បែកជើងកែងរាបគឺល្អបំផុត។">
-            Coastal formal. Think soft, breezy fabrics in our ocean-and-blush
-            palette. Flat or block heels are best — some of the celebration is
-            on grass and sand.
-          </p>
-        </div>
-        <div>
-          <p class="muted" style="margin-bottom: 6px" data-en="Our colour palette" data-km="ពណ៌ដែលយើងស្នើ">
-            Our colour palette
-          </p>
-          <div class="swatches">
-            <div class="swatch">
-              <i style="background: #1e4c6b"></i><span>Deep</span>
-            </div>
-            <div class="swatch">
-              <i style="background: #3e7cb1"></i><span>Ocean</span>
-            </div>
-            <div class="swatch">
-              <i style="background: #a9d6e5"></i><span>Sky</span>
-            </div>
-            <div class="swatch">
-              <i style="background: #e9a9a0"></i><span>Blush</span>
-            </div>
-            <div class="swatch">
-              <i style="background: #efe6d9"></i><span>Sand</span>
-            </div>
-            <div class="swatch">
-              <i style="background: #ffffff"></i><span>White</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -418,8 +453,84 @@
     </div>
   </section>
 
+  <!-- ═══════════════ RSVP ═══════════════ -->
+  <!-- Live invites only (script.js reveals it when INVITE is present).
+       On a personal guest link the name is already known, so the name field
+       is hidden and the guest's earlier reply is shown with a Change button.
+       Party size and "which part" only apply to guests who are coming. -->
+  <section class="section blush" id="rsvp" hidden>
+    <div class="wrap reveal">
+      <div class="center">
+        <p class="script" data-en="Will you join us?" data-km="តើអ្នកនឹងចូលរួមទេ?">Will you join us?</p>
+        <h2 class="title" data-en="RSVP" data-km="ការឆ្លើយតប">RSVP</h2>
+        <p class="muted" id="rsvpBy" style="max-width:480px;margin:0 auto 26px" hidden></p>
+      </div>
+      <div class="card">
+        <!-- shown instead of the form once this guest has replied -->
+        <div class="rsvp-done" id="rsvpDone" hidden>
+          <div class="heart">💌</div>
+          <p class="rsvp-done-line" id="rsvpDoneLine"></p>
+          <button class="btn btn-ghost" type="button" id="rsvpChange"
+            data-en="Change my reply" data-km="ប្ដូរការឆ្លើយតប"><span>Change my reply</span></button>
+        </div>
+
+        <form id="rsvpForm" novalidate>
+          <div class="field" id="rsvpNameField">
+            <label for="rsvpName" data-en="Your name" data-km="ឈ្មោះរបស់អ្នក">Your name</label>
+            <input type="text" id="rsvpName" name="name" maxlength="120" autocomplete="name">
+          </div>
+
+          <div class="field">
+            <div class="choice choice-stack" role="radiogroup">
+              <label><input type="radio" name="status" value="yes">
+                <span data-en="💍 Joyfully attending" data-km="💍 ចូលរួមដោយរីករាយ">💍 Joyfully attending</span></label>
+              <label><input type="radio" name="status" value="maybe">
+                <span data-en="🤔 Not sure yet" data-km="🤔 មិនទាន់ប្រាកដ">🤔 Not sure yet</span></label>
+              <label><input type="radio" name="status" value="no">
+                <span data-en="🙏 Sorry, can&rsquo;t make it" data-km="🙏 សូមអភ័យទោស មិនអាចចូលរួមបាន">🙏 Sorry, can&rsquo;t make it</span></label>
+            </div>
+          </div>
+
+          <div class="rsvp-coming" id="rsvpComing" hidden>
+            <div class="field">
+              <label data-en="How many people (including you)" data-km="ចំនួនមនុស្ស (រួមទាំងអ្នក)">How many people (including you)</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" id="rsvpMinus" aria-label="Fewer">−</button>
+                <output id="rsvpCount">1</output>
+                <button type="button" class="step-btn" id="rsvpPlus" aria-label="More">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label data-en="Which part will you join?" data-km="តើអ្នកនឹងចូលរួមពេលណា?">Which part will you join?</label>
+              <div class="choice" role="radiogroup">
+                <label><input type="radio" name="part" value="morning">
+                  <span data-en="Morning ceremonies" data-km="ពិធីពេលព្រឹក">Morning ceremonies</span></label>
+                <label><input type="radio" name="part" value="evening">
+                  <span data-en="Evening reception" data-km="ពិធីជប់លៀងពេលល្ងាច">Evening reception</span></label>
+                <label><input type="radio" name="part" value="both">
+                  <span data-en="Both" data-km="ទាំងពីរ">Both</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="rsvpNote" data-en="A note to the couple (optional)" data-km="សារជូនគូស្វាមីភរិយា (ស្រេចចិត្ត)">A note to the couple (optional)</label>
+            <textarea id="rsvpNote" name="message" maxlength="1000"></textarea>
+          </div>
+
+          <p class="rsvp-err" id="rsvpErr" hidden></p>
+          <div class="center">
+            <button class="btn btn-primary" type="submit" id="rsvpSend"
+              data-en="Send reply" data-km="ផ្ញើការឆ្លើយតប"><span>Send reply</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <!-- ═══════════════ PHOTO SHARING ═══════════════ -->
-  <section class="section blush">
+  <!-- Hidden for now — delete the `hidden` attribute to bring it back. -->
+  <section class="section blush" hidden>
     <div class="wrap reveal">
       <div class="center">
         <p class="script" data-en="Share the moments" data-km="ចែករំលែករូបភាព">

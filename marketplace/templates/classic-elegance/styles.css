@@ -26,6 +26,14 @@
   --line:rgba(62,124,177,.22);
   --line-blush:rgba(233,169,160,.4);
 
+  /* ── cover glow behind the date + "We'd love…" line ──
+     EDIT these two to change the glow. Format: R, G, B (0–255).
+     centre = right behind the text, edge = where it fades out.
+     More pink: lower G and B, e.g. 249,222,224 → 243,196,201.
+     Whiter:    raise them toward 255,255,255.                  */
+  --glow-center:255,245,245;
+  --glow-edge:249,240,245;
+
   --maxw:720px;
   --shadow-sm:0 6px 20px rgba(30,76,107,.10);
   --shadow-md:0 14px 40px rgba(30,76,107,.14);
@@ -97,6 +105,14 @@ h2.title{
   color:var(--deep);margin:0 0 22px;letter-spacing:.01em;
 }
 p{margin:0 0 18px;}
+/* small italic line under a section title */
+.subtitle{
+  font-family:var(--serif);font-style:italic;font-weight:400;
+  font-size:1.2rem;line-height:1.5;color:var(--ink-soft);
+  max-width:460px;margin:-12px auto 30px;
+}
+/* body face, not --km: these are sentences, and a display face (Moul, Koulen) turns them to mush */
+body.km .subtitle{font-family:var(--km-sans);font-style:normal;font-size:1rem;line-height:1.9;}
 
 /* wave / sprig dividers between sections */
 .wave-divider{display:block;width:100%;height:60px;color:var(--seafoam);line-height:0;}
@@ -136,13 +152,62 @@ p{margin:0 0 18px;}
 }
 @keyframes ring{0%{opacity:.6;transform:scale(.85);}100%{opacity:0;transform:scale(1.35);}}
 
+/* ═══════════════ OPENING CURTAIN (personal guest links) ═══════════════ */
+/* Two panels, each showing its half of the blurred cover photo under a
+   blush veil, slide apart when the guest taps Open Invitation. Sits under
+   .controls (z 60) so the language and music buttons stay usable. */
+.curtain{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;
+  padding:24px;text-align:center;}
+.curtain[hidden]{display:none;}
+.curtain-panel{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;
+  transition:transform 1.5s cubic-bezier(.77,0,.18,1);}
+.curtain-l{left:0;box-shadow:inset -10px 0 24px -14px rgba(30,76,107,.35);}
+.curtain-r{right:0;box-shadow:inset 10px 0 24px -14px rgba(30,76,107,.35);}
+/* each panel paints the full-width picture and clips to its own half */
+.curtain-panel::before,.curtain-panel::after{content:"";position:absolute;top:0;bottom:0;width:100vw;}
+.curtain-l::before,.curtain-l::after{left:0;}
+.curtain-r::before,.curtain-r::after{right:0;}
+.curtain-panel::before{background:var(--curtain-img,linear-gradient(180deg,#e8eec9,#f2e6ea)) center/cover no-repeat;
+  filter:blur(14px) saturate(1.05);transform:scale(1.12);}
+.curtain-panel::after{background:
+  radial-gradient(ellipse at center,rgba(255,250,250,.78),rgba(247,218,213,.38) 75%),
+  linear-gradient(180deg,rgba(243,249,251,.2),rgba(247,218,213,.3));}
+.curtain-card{position:relative;z-index:1;max-width:400px;display:flex;flex-direction:column;align-items:center;
+  animation:fadeUp 1.2s ease both .2s;}
+.curtain-kicker{margin:0 0 10px;font-size:.7rem;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-soft);}
+.curtain-dear{margin:0;font-family:var(--script);font-size:clamp(2.2rem,9vw,3rem);line-height:1.25;color:var(--ocean);}
+.curtain-dear span{display:block;}
+.curtain-lead{font-size:.62em;line-height:1.1;}
+.curtain-rule{display:block;width:60px;height:1px;margin:18px 0 14px;background:var(--blush);}
+.curtain-couple{margin:0 0 28px;font-family:var(--serif);font-size:1.25rem;letter-spacing:.06em;color:var(--deep);}
+.curtain-open{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem;}
+body.km .curtain-kicker{letter-spacing:.04em;text-transform:none;font-family:var(--km);font-size:.9rem;}
+body.km .curtain-dear{font-family:var(--km);font-size:clamp(1.5rem,6vw,2rem);line-height:1.7;}
+body.km .curtain-couple{font-family:var(--km);letter-spacing:.02em;}
+body.km .curtain-open{letter-spacing:.04em;text-transform:none;font-family:var(--km);font-size:.95rem;}
+/* opening: the card fades, then the panels part */
+/* (an animation, not a transition: the card's fadeUp entrance would
+   otherwise keep holding it at full opacity) */
+.curtain.opening .curtain-card{animation:curtainCardOut .5s ease forwards;}
+@keyframes curtainCardOut{from{opacity:1;transform:none;}to{opacity:0;transform:scale(.96);}}
+.curtain.opening .curtain-l{transform:translateX(-101%);transition-delay:.35s;}
+.curtain.opening .curtain-r{transform:translateX(101%);transition-delay:.35s;}
+/* the page stays still underneath, and the cover's entrance animations wait
+   for the curtain so guests see them play as it parts */
+html.curtain-on,html.curtain-on body{overflow:hidden;}
+html.curtain-on .hero *{animation-play-state:paused !important;}
+@media (prefers-reduced-motion:reduce){
+  .curtain-panel{transition-duration:.01s !important;transition-delay:0s !important;}
+  .curtain-card{animation-duration:.01s !important;}
+}
+
 /* ═══════════════ HERO ═══════════════ */
 /* EDIT: save your garden-conservatory photo as assets/hero.jpg.
    Until it exists, the soft gradient below shows through gracefully. */
 .hero{
   min-height:100svh;position:relative;overflow:hidden;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:80px 24px;
+  text-align:center;padding:80px 24px 150px; /* bottom room for .hero-note */
   background:
     linear-gradient(180deg, rgba(246,239,228,.55), rgba(247,218,213,.35) 55%, var(--mist) 100%),
     linear-gradient(180deg,#e8eec9 0%,#f2e6ea 45%,var(--mist) 100%);
@@ -176,18 +241,43 @@ p{margin:0 0 18px;}
   color:var(--deep);margin:0;letter-spacing:.01em;
 }
 .hero-amp{display:block;font-family:var(--serif);font-style:italic;font-weight:500;color:var(--ocean);font-size:.32em;margin:.06em 0;letter-spacing:0;}
+/* Same soft blush veil as .hero-note, so the date reads over any photo — the
+   couple's own hero can put dark clothing right behind it, where navy text
+   vanishes. inline-block sizes the veil to the date rather than the row;
+   z-index:0 keeps the veil (z-index:-1) behind the text but above the photo. */
 .hero-date{
+  display:inline-block;position:relative;z-index:0;
   font-family:var(--sans);font-size:1rem;letter-spacing:.34em;
-  color:var(--deep);margin-top:30px;font-weight:600;
+  color:var(--deep);margin-top:30px;font-weight:600;padding:.35em 1em;
+  text-shadow:0 0 14px rgba(var(--glow-center),.9),0 1px 2px rgba(var(--glow-center),.8);
 }
+.hero-date::before{content:"";position:absolute;inset:-16px -28px;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--glow-center),.86),rgba(var(--glow-edge),.45) 60%,transparent);}
 .hero-date .dot{color:var(--ocean);margin:0 .55em;}
 .greeting{font-family:var(--script);font-size:clamp(1.4rem,5vw,2rem);color:var(--ocean);margin:0 0 4px;}
 body.km .greeting{font-family:var(--km);font-size:1.3rem;}
 
-.scroll-cue{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);z-index:3;
+/* Centred with auto margins, not translateX(-50%): the fadeUp/bob animations
+   set transform and would drop the shift, nudging the cue right. The
+   padding-left balances the trailing letter-spacing after the last letter. */
+.scroll-cue{position:absolute;bottom:30px;left:0;right:0;margin:0 auto;width:max-content;z-index:3;
+  padding-left:.34em;
   font-size:.64rem;letter-spacing:.34em;text-transform:uppercase;color:var(--ink-soft);
   display:flex;flex-direction:column;align-items:center;gap:6px;
   animation:fadeUp 1.4s ease both 1s, bob 2.4s ease-in-out infinite 1.4s;}
+/* invitation line resting just above the scroll cue */
+.hero-note{position:absolute;left:0;right:0;bottom:78px;z-index:3;margin:0 auto;padding:0 32px;max-width:420px;
+  font-family:var(--serif);font-style:italic;font-weight:500;font-size:1.25rem;line-height:1.45;
+  color:var(--deep);text-shadow:0 0 14px rgba(var(--glow-center),.9),0 1px 2px rgba(var(--glow-center),.8);
+  animation:fadeUp 1.4s ease both .7s;}
+/* soft blush veil so the line reads over the busy foreground of the photo */
+.hero-note::before{content:"";position:absolute;inset:-18px 0;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--glow-center),.84),rgba(var(--glow-edge),.42) 60%,transparent);}
+body.km .hero-note{font-family:var(--km-sans);font-style:normal;font-size:1rem;font-weight:600;line-height:1.9;}
+/* Khmer's stacked vowels and subscripts blur under the wide white glow —
+   keep the halo tight and lean on a firmer veil instead. */
+body.km .hero-note{text-shadow:0 0 3px rgba(var(--glow-center),.95);}
+body.km .hero-note::before{background:radial-gradient(closest-side,rgba(var(--glow-center),.92),rgba(var(--glow-edge),.58) 65%,transparent);}
 
 /* ═══════════════ OPEN INVITATION button ═══════════════ */
 .open-invitation{
@@ -228,19 +318,94 @@ body.km .greeting{font-family:var(--km);font-size:1.3rem;}
 .t-when{font-family:var(--script);font-size:1.5rem;color:var(--ocean);line-height:1;}
 .t-what h3{margin:2px 0 4px;font-family:var(--serif);font-weight:600;font-size:1.5rem;color:var(--deep);}
 .t-what p{margin:0;color:var(--ink-soft);}
-body.km .t-when{font-family:var(--km);font-size:1.15rem;}
+/* Clock times in "The day" and the dates in "Our journey" (09/2024) read
+   better upright than in the script face. Khmer keeps its own rule below. */
+body:not(.km) #schedule .t-when,body:not(.km) #journey .t-when{font-family:var(--serif);font-weight:600;font-size:1.2rem;
+  letter-spacing:.04em;line-height:1.2;}
+/* .t-when sets line-height:1 for the Latin script face, which crops Khmer's
+   stacked vowels and subscript consonants. Khmer needs its own size and
+   leading here, and in the row's heading and body text too. */
+body.km .t-when{font-family:var(--km);font-size:1.05rem;line-height:1.7;}
+body.km .t-what h3{font-size:1.15rem;line-height:1.7;}
+body.km .t-what p{font-size:.95rem;line-height:2;}
 
-/* ═══════════════ PHOTO GALLERY ═══════════════ */
-.gallery{margin-top:10px;columns:3;column-gap:14px;}
-.gallery-item{margin:0 0 14px;break-inside:avoid;overflow:hidden;border-radius:12px;
+/* ═══════════════ PHOTO GALLERY — heart collage ═══════════════
+   Eleven tiles placed into a heart silhouette. The grid is 24 columns so
+   every row can be centred on the half-column (12.5) — a 12-column grid
+   can't centre the odd-width rows, which is what makes a heart look
+   lopsided. Rows, top to bottom: 2 lobes with a notch between · 3 wide ·
+   3 · 2 · 1 point.
+
+   The DOM stays flat (no row wrappers) on purpose: script.js's
+   renderGallery() fills #gallery img by index and the lightbox binds
+   #gallery img, so both keep working untouched. Placement is by
+   :nth-child, and each row's aspect-ratio sets its height — grid's default
+   stretch then squares up every tile in that row.                       */
+.gallery{
+  margin:10px auto 0;
+  display:grid;
+  grid-template-columns:repeat(24,1fr);
+  gap:5px;
+}
+.gallery-item{margin:0;overflow:hidden;border-radius:8px;
   box-shadow:var(--shadow-sm);cursor:pointer;position:relative;background:var(--seafoam);}
-.gallery-item img{width:100%;height:auto;display:block;transition:transform .6s cubic-bezier(.22,1,.36,1);}
+.gallery-item img{width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .6s cubic-bezier(.22,1,.36,1);}
 .gallery-item::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(30,76,107,.28));
   opacity:0;transition:opacity .4s;pointer-events:none;}
 .gallery-item:hover img{transform:scale(1.06);}
 .gallery-item:hover::after{opacity:1;}
-@container (max-width:760px){.gallery{columns:2;}}
-@container (max-width:430px){.gallery{columns:1;}}
+
+/* row 1 — the two lobes, notched apart at the centre */
+.gallery-item:nth-child(1){grid-area:1/5/2/11;aspect-ratio:4/3;}
+.gallery-item:nth-child(2){grid-area:1/15/2/21;aspect-ratio:4/3;}
+/* row 2 — the widest band, and the tallest */
+.gallery-item:nth-child(3){grid-area:2/1/3/9;aspect-ratio:1/1;}
+.gallery-item:nth-child(4){grid-area:2/9/3/17;aspect-ratio:1/1;}
+.gallery-item:nth-child(5){grid-area:2/17/3/25;aspect-ratio:1/1;}
+/* rows 3–5 — tapering to the point */
+.gallery-item:nth-child(6){grid-area:3/3/4/10;aspect-ratio:3/2;}
+.gallery-item:nth-child(7){grid-area:3/10/4/16;aspect-ratio:3/2;}
+.gallery-item:nth-child(8){grid-area:3/16/4/23;aspect-ratio:3/2;}
+.gallery-item:nth-child(9){grid-area:4/7/5/13;aspect-ratio:3/2;}
+.gallery-item:nth-child(10){grid-area:4/13/5/19;aspect-ratio:3/2;}
+.gallery-item:nth-child(11){grid-area:5/10/6/16;aspect-ratio:3/2;}
+
+/* A 12th photo onward flows into a strip beneath the heart, two across, so
+   nothing the couple uploads is ever dropped.
+   The span of 12 is load-bearing, not a style choice: auto-placed items
+   backfill any hole big enough to hold them, and the heart's widest hole is
+   the 9 free columns beside the bottom point in row 5. At span 12 no gap
+   inside the silhouette can take one, so extras can only ever land below it.
+   Narrower spans (8, say) tuck themselves in next to the point instead. */
+.gallery-item:nth-child(n+12){grid-column:span 12;aspect-ratio:1/1;margin-top:10px;}
+
+/* ═══════════════ PRE-WEDDING ═══════════════
+   Two columns: an arched portrait across the top, two portraits side by
+   side, then one wide frame. Empty frames (.pw-empty) show a soft wash and
+   a camera mark until real photos go in. */
+.prewedding{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.pw-item{margin:0;position:relative;overflow:hidden;border-radius:12px;
+  background:var(--seafoam);box-shadow:var(--shadow-sm);}
+.pw-item img{width:100%;height:100%;object-fit:cover;display:block;}
+.pw-item:nth-child(1){grid-column:1/-1;aspect-ratio:4/5;border-radius:999px 999px 12px 12px;}
+.pw-item:nth-child(2),.pw-item:nth-child(3){aspect-ratio:3/4;}
+.pw-item:nth-child(4){grid-column:1/-1;aspect-ratio:16/10;}
+/* With exactly two photos the second would sit alone in half a row — run it
+   wide instead. A 5th photo onward pairs up as portraits, and an odd one out
+   at the end goes wide. */
+.pw-item:nth-child(2):last-child{grid-column:1/-1;aspect-ratio:16/10;}
+.pw-item:nth-child(n+5){aspect-ratio:3/4;}
+.pw-item:nth-child(n+5):nth-child(odd):last-child{grid-column:1/-1;aspect-ratio:16/10;}
+.pw-item img{cursor:pointer;transition:transform .6s cubic-bezier(.22,1,.36,1);}
+.pw-item:hover img{transform:scale(1.04);}
+.pw-empty{background:linear-gradient(160deg,var(--seafoam),var(--blush-soft));}
+.pw-empty::before{content:"";position:absolute;inset:8px;border:1px dashed var(--line-blush);border-radius:inherit;}
+.pw-empty::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);
+  background:var(--blush);opacity:.7;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.pw-soon{margin:22px auto 0;text-align:center;}
 
 /* lightbox */
 .lightbox{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;
@@ -260,6 +425,8 @@ body.km .t-when{font-family:var(--km);font-size:1.15rem;}
 .venue-info{padding:38px 34px;}
 .venue-info h3{font-family:var(--serif);font-weight:600;font-size:1.7rem;color:var(--deep);margin:0 0 6px;}
 .venue-info .addr{color:var(--ink-soft);margin:0 0 20px;}
+/* "Get directions" sits centred under the left-aligned venue text */
+.venue-info .btn{display:flex;width:fit-content;margin:0 auto;}
 .map-embed{border:0;width:100%;height:100%;min-height:320px;background:var(--seafoam);}
 .map-embed-wrap{position:relative;min-height:320px;}
 @container (max-width:680px){.venue-card{grid-template-columns:1fr;}.map-embed-wrap{min-height:260px;}}
@@ -304,6 +471,25 @@ textarea{min-height:96px;resize:vertical;}
 .thanks.show{display:block;animation:fadeUp .6s ease;}
 .thanks .heart{font-size:2.4rem;}
 
+/* ═══════════════ RSVP ═══════════════ */
+/* the three answers stack as full-width buttons — easy to tap on a phone */
+.choice-stack{flex-direction:column;}
+.choice-stack label{justify-content:flex-start;padding:15px 18px;font-size:1rem;}
+.choice label span{text-align:center;}
+.choice-stack label span{text-align:left;}
+.stepper{display:flex;align-items:center;gap:14px;}
+.step-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--mist);
+  font-size:1.4rem;line-height:1;color:var(--deep);cursor:pointer;transition:all .2s;}
+.step-btn:hover{border-color:var(--ocean);background:rgba(62,124,177,.1);}
+.step-btn:disabled{opacity:.4;cursor:default;}
+.stepper output{min-width:2ch;text-align:center;font-family:var(--serif);font-size:1.6rem;font-weight:600;color:var(--deep);}
+.rsvp-err{color:#b4483c;text-align:center;font-size:.9rem;margin:0 0 14px;}
+.rsvp-done{text-align:center;padding:6px 0;}
+.rsvp-done .heart{font-size:2.4rem;}
+.rsvp-done-line{font-family:var(--serif);font-size:1.25rem;color:var(--deep);margin:8px 0 18px;line-height:1.5;}
+body.km .rsvp-done-line{font-family:var(--km);font-size:1.05rem;line-height:1.9;}
+body.km .choice label{font-family:var(--km);}
+
 /* ═══════════════ GUESTBOOK ═══════════════ */
 .wishes{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 @container (max-width:600px){.wishes{grid-template-columns:1fr;}}
@@ -312,6 +498,7 @@ textarea{min-height:96px;resize:vertical;}
 .wish::before{content:"\201C";position:absolute;top:2px;right:14px;font-family:var(--serif);font-size:3rem;color:var(--blush-soft);line-height:1;}
 .wish p{margin:0 0 10px;color:var(--ink-soft);font-style:italic;}
 .wish .who{font-family:var(--script);font-size:1.3rem;color:var(--ocean);}
+.wish .when{margin-top:4px;font-size:.72rem;letter-spacing:.06em;color:var(--muted);}
 .wishes-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:18px;}
 
 /* ═══════════════ PHOTO SHARING ═══════════════ */
@@ -346,6 +533,13 @@ footer .fnames{font-family:var(--serif);font-size:1.5rem;color:var(--deep);margi
 footer .fmeta{font-size:.7rem;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);font-weight:700;}
 footer .ftag{margin:14px 0 0;font-family:var(--serif);font-size:.95rem;letter-spacing:.08em;color:var(--blush);}
 footer .credit{margin-top:26px;font-size:.72rem;color:var(--muted);}
+/* Add to calendar / Share chips (injected by invite.js). Its defaults are
+   white-on-dark for other templates; this footer is light. */
+footer .iv-actions{margin-top:26px;}
+footer .iv-chip{color:var(--deep);border-color:var(--blush);background:rgba(255,255,255,.6);
+  font-weight:700;opacity:1;transition:background .2s ease;}
+footer .iv-chip:hover{background:var(--blush-soft);}
+body.km footer .iv-chip{font-family:var(--km);text-transform:none;letter-spacing:.03em;font-size:.8rem;}
 
 /* ═══════════════ KHMER MODE ═══════════════ */
 body.km{font-family:var(--km-sans);line-height:1.95;}
@@ -378,3 +572,7 @@ body.km .pill-btn,body.km .contact-card .role,body.km footer .fmeta{text-transfo
   .reveal{opacity:1;transform:none;}
   html{scroll-behavior:auto;}
 }
+
+/* Dress code: one line, no palette */
+.dress-note{max-width:480px;margin:0 auto;font-family:var(--serif);font-style:italic;font-size:1.3rem;color:var(--ink-soft);}
+body.km .dress-note{font-family:var(--km);font-style:normal;font-size:1.05rem;line-height:1.9;}
