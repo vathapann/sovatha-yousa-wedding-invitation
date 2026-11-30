@@ -50,6 +50,27 @@ export default {
     if (request.method === "POST" && pathname === "/api/auth/logout") {
       return authLogout(url);
     }
+    if (request.method === "POST" && pathname === "/api/account/login/start") {
+      return accountLoginStart(request, env, url);
+    }
+    if (request.method === "GET" && pathname === "/api/account/login/status") {
+      return accountLoginStatus(env, url);
+    }
+    if (request.method === "POST" && pathname === "/api/account/login/resend") {
+      return accountLoginResend(request, env);
+    }
+    if (request.method === "POST" && pathname === "/api/account/login/verify") {
+      return accountLoginVerify(request, env, url);
+    }
+    if (request.method === "GET" && pathname === "/api/account") {
+      return accountGet(request, env, url);
+    }
+    if (request.method === "POST" && pathname === "/api/account/open") {
+      return accountOpen(request, env, url);
+    }
+    if (request.method === "POST" && pathname === "/api/account/claim") {
+      return accountClaim(request, env);
+    }
     if (request.method === "POST" && pathname === "/api/tg-webhook") {
       return tgWebhook(request, env, ctx);
     }
@@ -577,6 +598,11 @@ async function createOrder(request, env, ctx, url) {
   await env.DB.prepare(
     "INSERT INTO orders (id, email, phone, template_id, wedding_date, agreed_at, status) VALUES (?, ?, ?, ?, ?, datetime('now'), 'pending_payment')"
   ).bind(orderId, email || null, phone || null, template.id, weddingDate || null).run();
+  // Buying while signed in = the order joins that account straight away.
+  const customerId = await readAcctSession(env, request);
+  if (customerId) {
+    await env.DB.prepare("UPDATE orders SET customer_id = ? WHERE id = ?").bind(customerId, orderId).run();
+  }
 
   notifyTelegram(env, ctx, `🛍 New order started: ${template.name} — ${phone || email}`);
   return json({ ok: true, orderId, price: template.price, templateName: template.name });
@@ -945,9 +971,53 @@ function clearSessionCookie(url) {
   return `mi_sess=; HttpOnly${cookieSecure(url)}; SameSite=Lax; Path=/; Max-Age=0`;
 }
 function jsonCookie(data, cookie, status = 200) {
-  const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-  if (cookie) headers["Set-Cookie"] = cookie;
+  const headers = new Headers({ "Content-Type": "application/json", "Cache-Control": "no-store" });
+  for (const c of [].concat(cookie || [])) headers.append("Set-Cookie", c);
   return new Response(JSON.stringify(data), { status, headers });
+}
+
+/* Account session (mi_acct): which customer is signed in. Separate from
+   mi_sess, which still names the one order edit.html works on — so the
+   editor and every /api/my-invite endpoint are unchanged. The payload is
+   prefixed "acct:" so the two cookie values can never be swapped. */
+async function makeAcctSession(env, customerId) {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_MAX_AGE;
+  const payload = `acct:${customerId}.${exp}`;
+  return `${customerId}.${exp}.${await hmacB64(sessionKey(env), payload)}`;
+}
+async function readAcctSession(env, request) {
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)mi_acct=([^;]+)/);
+  if (!m) return null;
+  const parts = decodeURIComponent(m[1]).split(".");
+  if (parts.length !== 3) return null;
+  const [customerId, exp, sig] = parts;
+  if (Number(exp) < Math.floor(Date.now() / 1000)) return null;
+  const good = await hmacB64(sessionKey(env), `acct:${customerId}.${exp}`);
+  return good === sig ? customerId : null;
+}
+function acctCookie(token, url) {
+  return `mi_acct=${encodeURIComponent(token)}; HttpOnly${cookieSecure(url)}; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}`;
+}
+function clearAcctCookie(url) {
+  return `mi_acct=; HttpOnly${cookieSecure(url)}; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+// The account for a Telegram chat, created on first sight. Orders already
+// linked to that chat (old access-code logins) are attached if unclaimed.
+async function customerForChat(env, chatId, name) {
+  chatId = String(chatId);
+  let row = await env.DB.prepare("SELECT id FROM customers WHERE tg_chat_id = ?").bind(chatId).first();
+  if (!row) {
+    const id = `cus_${randHex(8)}`;
+    await env.DB.prepare("INSERT OR IGNORE INTO customers (id, tg_chat_id, tg_name) VALUES (?, ?, ?)")
+      .bind(id, chatId, name || null).run();
+    row = await env.DB.prepare("SELECT id FROM customers WHERE tg_chat_id = ?").bind(chatId).first();
+  } else if (name) {
+    await env.DB.prepare("UPDATE customers SET tg_name = ? WHERE id = ?").bind(name, row.id).run();
+  }
+  await env.DB.prepare("UPDATE orders SET customer_id = ? WHERE tg_chat_id = ? AND customer_id IS NULL")
+    .bind(row.id, chatId).run();
+  return row.id;
 }
 
 async function sha256Hex(s) {
@@ -977,7 +1047,7 @@ async function issueOtp(env, order) {
     "INSERT OR REPLACE INTO auth_otps (order_id, code_hash, expires_at, attempts, sent_at) VALUES (?, ?, ?, 0, ?)"
   ).bind(order.id, await otpHash(env, order.id, otp), now + 300, now).run();
   return sendTelegram(env, order.tg_chat_id,
-    `🔐 Your My-Invitation login code is: ${otp}\n\nIt expires in 5 minutes. If you didn't request it, you can ignore this message.`);
+    `🔐 Your Weditation login code is: ${otp}\n\nIt expires in 5 minutes. Never share it with anyone — we will never ask you for it. If you didn't request it, you can ignore this message.`);
 }
 
 // Build the status-appropriate portal links for a signed-in order.
@@ -1092,7 +1162,16 @@ async function authVerify(request, env, url) {
   await env.DB.prepare("DELETE FROM auth_otps WHERE order_id = ?").bind(orderId).run();
   await env.DB.prepare("UPDATE orders SET link_token = NULL WHERE id = ?").bind(orderId).run();
   const links = await portalLinks(env, url, orderId);
-  return jsonCookie(Object.assign({ ok: true }, links), sessionCookie(await makeSession(env, orderId), url));
+  const cookies = [sessionCookie(await makeSession(env, orderId), url)];
+  // An access-code login also signs in to the account of the Telegram chat
+  // that received the code, so the couple lands on all their invitations.
+  const order = await env.DB.prepare("SELECT tg_chat_id FROM orders WHERE id = ?").bind(orderId).first();
+  if (order && order.tg_chat_id) {
+    const customerId = await customerForChat(env, order.tg_chat_id);
+    await env.DB.prepare("UPDATE customers SET last_login_at = datetime('now') WHERE id = ?").bind(customerId).run();
+    cookies.push(acctCookie(await makeAcctSession(env, customerId), url));
+  }
+  return jsonCookie(Object.assign({ ok: true }, links), cookies);
 }
 
 // GET /api/auth/me → links for the current session (returning visitors skip the code).
@@ -1106,7 +1185,210 @@ async function authMe(request, env, url) {
 }
 
 // POST /api/auth/logout
-function authLogout(url) { return jsonCookie({ ok: true }, clearSessionCookie(url)); }
+function authLogout(url) { return jsonCookie({ ok: true }, [clearSessionCookie(url), clearAcctCookie(url)]); }
+
+/* ────────────────────────────────────────────────────────────
+   Customer accounts
+   Log in:  "Continue with Telegram" → t.me/<bot>?start=login_<token>
+            → bot sends a 6-digit code → code typed here → mi_acct cookie.
+   The account page lists every order the customer owns; opening one sets
+   the per-order mi_sess cookie that edit.html already uses. An access code
+   from before accounts existed claims that order into the account.
+   ──────────────────────────────────────────────────────────── */
+
+const LOGIN_TOKEN_TTL = 600; // 10 minutes to press Start and type the code
+
+// Shared OTP check for account logins (auth_otps is keyed by customer id here).
+async function checkOtp(env, key, otp) {
+  const row = await env.DB.prepare(
+    "SELECT code_hash, expires_at, attempts FROM auth_otps WHERE order_id = ?"
+  ).bind(key).first();
+  if (!row) return { error: "No active code — tap Resend.", status: 400 };
+  const now = Math.floor(Date.now() / 1000);
+  if (row.expires_at < now || row.attempts >= 5) {
+    await env.DB.prepare("DELETE FROM auth_otps WHERE order_id = ?").bind(key).run();
+    return row.attempts >= 5
+      ? { error: "Too many wrong tries — tap Resend for a new code.", status: 429 }
+      : { error: "That code expired — tap Resend for a new one.", status: 400 };
+  }
+  if ((await otpHash(env, key, otp)) !== row.code_hash) {
+    await env.DB.prepare("UPDATE auth_otps SET attempts = attempts + 1 WHERE order_id = ?").bind(key).run();
+    return { error: "Incorrect code — please try again.", status: 401 };
+  }
+  await env.DB.prepare("DELETE FROM auth_otps WHERE order_id = ?").bind(key).run();
+  return null;
+}
+
+async function loginToken(env, token) {
+  if (!/^[0-9a-f]{32}$/.test(token || "")) return null;
+  const row = await env.DB.prepare("SELECT token, created_at, customer_id FROM login_tokens WHERE token = ?")
+    .bind(token).first();
+  if (!row || row.created_at < Math.floor(Date.now() / 1000) - LOGIN_TOKEN_TTL) return null;
+  return row;
+}
+
+async function sendLoginCode(env, customerId) {
+  if (await overLimit(env, `otp:${customerId}`, 5, 600)) return "limit";
+  const c = await env.DB.prepare("SELECT tg_chat_id FROM customers WHERE id = ?").bind(customerId).first();
+  if (!c || !c.tg_chat_id) return "nochat";
+  return (await issueOtp(env, { id: customerId, tg_chat_id: c.tg_chat_id })) ? "sent" : "failed";
+}
+
+// POST /api/account/login/start → { token, linkUrl }
+async function accountLoginStart(request, env, url) {
+  if (await overLimit(env, `start:ip:${clientIp(request)}`, 12, 600)) {
+    return json({ error: "Too many attempts — please wait a few minutes and try again." }, 429);
+  }
+  if (!env.TELEGRAM_BOT_TOKEN) {
+    return json({ error: "Sign-in is temporarily unavailable. Please contact us on Telegram." }, 503);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare("DELETE FROM login_tokens WHERE created_at < ?").bind(now - LOGIN_TOKEN_TTL).run();
+  const token = randHex(16);
+  await env.DB.prepare("INSERT INTO login_tokens (token, created_at) VALUES (?, ?)").bind(token, now).run();
+
+  // Local dev: Telegram's /start goes to the production webhook and never
+  // reaches localhost, so sign in as the owner's chat straight away.
+  if (env.TELEGRAM_CHAT_ID && ["localhost", "127.0.0.1"].includes(url.hostname)) {
+    const customerId = await customerForChat(env, env.TELEGRAM_CHAT_ID);
+    await env.DB.prepare("UPDATE login_tokens SET customer_id = ? WHERE token = ?").bind(customerId, token).run();
+    await sendLoginCode(env, customerId);
+  }
+
+  const uname = await botUsername(env);
+  return json({ ok: true, token, linkUrl: uname ? `https://t.me/${uname}?start=login_${token}` : null });
+}
+
+// Bot side of the login: /start login_<token> from the customer's Telegram.
+async function tgLoginStart(env, ctx, msg, token) {
+  const chatId = msg.chat.id;
+  const row = await loginToken(env, token);
+  if (!row) {
+    ctx.waitUntil(sendTelegram(env, chatId,
+      "This login link has expired. Go back to the website and tap “Continue with Telegram” again."));
+    return json({ ok: true });
+  }
+  const name = msg.from && msg.from.first_name ? String(msg.from.first_name).slice(0, 60) : null;
+  const customerId = await customerForChat(env, chatId, name);
+  await env.DB.prepare("UPDATE login_tokens SET customer_id = ? WHERE token = ?").bind(customerId, token).run();
+  await sendLoginCode(env, customerId);
+  return json({ ok: true });
+}
+
+// GET /api/account/login/status?token= → { ready } once Start was pressed.
+async function accountLoginStatus(env, url) {
+  const row = await loginToken(env, String(url.searchParams.get("token") || ""));
+  if (!row) return json({ expired: true });
+  return json({ ready: !!row.customer_id });
+}
+
+// POST /api/account/login/resend { token }
+async function accountLoginResend(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const row = await loginToken(env, String(body.token || ""));
+  if (!row || !row.customer_id) return json({ error: "This login has expired — start again." }, 400);
+  const r = await sendLoginCode(env, row.customer_id);
+  if (r === "limit") return json({ error: "Too many code requests — please wait a few minutes." }, 429);
+  if (r !== "sent") return json({ error: "Couldn't send your code via Telegram. Please contact us." }, 502);
+  return json({ ok: true });
+}
+
+// POST /api/account/login/verify { token, otp } → sets mi_acct.
+async function accountLoginVerify(request, env, url) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const otp = String(body.otp || "").trim();
+  const row = await loginToken(env, String(body.token || ""));
+  if (!row || !row.customer_id) return json({ error: "This login has expired — start again." }, 400);
+  if (!otp) return json({ error: "Enter the 6-digit code." }, 400);
+  const bad = await checkOtp(env, row.customer_id, otp);
+  if (bad) return json({ error: bad.error }, bad.status);
+  await env.DB.prepare("DELETE FROM login_tokens WHERE token = ?").bind(row.token).run();
+  await env.DB.prepare("UPDATE customers SET last_login_at = datetime('now') WHERE id = ?").bind(row.customer_id).run();
+  return jsonCookie({ ok: true }, acctCookie(await makeAcctSession(env, row.customer_id), url));
+}
+
+// GET /api/account → the signed-in customer and every invitation they own.
+async function accountGet(request, env, url) {
+  const customerId = await readAcctSession(env, request);
+  if (!customerId) return json({ ok: false }, 401);
+  const customer = await env.DB.prepare("SELECT id, tg_name FROM customers WHERE id = ?").bind(customerId).first();
+  if (!customer) return jsonCookie({ ok: false }, clearAcctCookie(url), 401);
+
+  const { results } = await env.DB.prepare(
+    `SELECT o.id, o.status, o.template_id, o.intake_json, o.created_at,
+            i.slug, i.dash_key, i.config_json
+       FROM orders o LEFT JOIN invites i ON i.order_id = o.id
+      WHERE o.customer_id = ?
+      ORDER BY o.created_at DESC, i.created_at DESC`
+  ).bind(customerId).all();
+
+  let names = {};
+  try {
+    const tpl = await (await env.ASSETS.fetch(new URL("/templates.json", url))).json();
+    tpl.forEach((t) => { names[t.id] = t.name; });
+  } catch { /* names are cosmetic */ }
+
+  const seen = new Set();
+  const invitations = [];
+  for (const r of results || []) {
+    if (seen.has(r.id)) continue; // an order with several invites: newest only
+    seen.add(r.id);
+    let cfg = {};
+    try { cfg = JSON.parse(r.config_json || r.intake_json || "{}"); } catch { /* keep empty */ }
+    invitations.push({
+      orderId: r.id,
+      status: r.status,
+      templateName: names[r.template_id] || r.template_id,
+      couple: cfg.coupleA && cfg.coupleB ? `${cfg.coupleA} & ${cfg.coupleB}` : "",
+      date: cfg.dateDisplay || cfg.dateISO || "",
+      inviteUrl: r.slug ? `${url.origin}/i/${r.slug}/` : null,
+      dashboardUrl: r.slug ? `${url.origin}/dash/${r.slug}?key=${r.dash_key}` : null,
+    });
+  }
+  return json({ ok: true, name: customer.tg_name || "", invitations });
+}
+
+async function ownedOrder(env, request, orderId) {
+  const customerId = await readAcctSession(env, request);
+  if (!customerId) return { status: 401 };
+  const order = await env.DB.prepare("SELECT id FROM orders WHERE id = ? AND customer_id = ?")
+    .bind(String(orderId || ""), customerId).first();
+  return order ? { order } : { status: 404 };
+}
+
+// POST /api/account/open { orderId } → mi_sess for that order (edit.html).
+async function accountOpen(request, env, url) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const { order, status } = await ownedOrder(env, request, body.orderId);
+  if (!order) return json({ error: status === 401 ? "Please sign in again." : "Invitation not found" }, status);
+  return jsonCookie(Object.assign({ ok: true }, await portalLinks(env, url, order.id)),
+    sessionCookie(await makeSession(env, order.id), url));
+}
+
+// POST /api/account/claim { code } → adds an order bought before accounts
+// existed (or while signed out) to this account, using its access code.
+async function accountClaim(request, env) {
+  const customerId = await readAcctSession(env, request);
+  if (!customerId) return json({ error: "Please sign in again." }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const code = String(body.code || "").trim().toUpperCase();
+  if (!code) return json({ error: "Enter the access code." }, 400);
+  if (await overLimit(env, `claim:${customerId}`, 10, 600) ||
+      await overLimit(env, `start:ip:${clientIp(request)}`, 12, 600)) {
+    return json({ error: "Too many attempts — please wait a few minutes and try again." }, 429);
+  }
+  const order = await env.DB.prepare("SELECT id, customer_id FROM orders WHERE access_code = ?").bind(code).first();
+  if (!order) return json({ error: "Code not found — please check it and try again." }, 404);
+  if (order.customer_id && order.customer_id !== customerId) {
+    return json({ error: "This invitation already belongs to another account. Please contact us." }, 409);
+  }
+  await env.DB.prepare("UPDATE orders SET customer_id = ? WHERE id = ?").bind(customerId, order.id).run();
+  return json({ ok: true, orderId: order.id });
+}
 
 // POST /api/tg-webhook — Telegram delivers updates here. Handles /start <token> linking.
 async function tgWebhook(request, env, ctx) {
@@ -1128,6 +1410,9 @@ async function tgWebhook(request, env, ctx) {
 
   if (chatId && text.startsWith("/start")) {
     const payload = text.split(/\s+/)[1];
+    if (payload && payload.startsWith("login_")) {
+      return tgLoginStart(env, ctx, msg, payload.slice(6));
+    }
     if (payload) {
       const order = await env.DB.prepare(
         "SELECT id, tg_chat_id FROM orders WHERE link_token = ?"

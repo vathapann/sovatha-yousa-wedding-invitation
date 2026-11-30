@@ -96,6 +96,18 @@ hides the morning/evening question on the RSVP and the dashboard tiles) and
 `style.heroDecor: "simple"` (sakura-romance: hides the cover's frame, flowers and
 drawn couple).
 
+## Customer accounts (`/my.html`)
+
+One account per person, identified by their Telegram chat (`customers` table,
+migration `0007_accounts.sql`). **Continue with Telegram** opens
+`t.me/<bot>?start=login_<token>`; the bot's webhook sends a 6-digit code to that
+chat and the page exchanges it for the `mi_acct` cookie. The account page lists
+every order with `orders.customer_id` = that account; **Edit** sets the per-order
+`mi_sess` cookie that `edit.html` uses. Orders bought while signed in are attached
+automatically; older ones are added with their access code (**Add an invitation**).
+The access-code login still works and also signs in to the account of the
+Telegram that receives the code.
+
 ## Couple dashboard
 
 `/dash/<slug>?key=<dash_key>` — live headcount, RSVP list with CSV export, wishes wall,

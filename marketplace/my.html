@@ -3,184 +3,370 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My invitation — Wedding Invitation Templates</title>
+  <title>My invitations — Weditation</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@300;400;500&family=Noto+Sans+Khmer:wght@400&display=swap" rel="stylesheet">
   <script defer src="/site-header.js"></script>
   <style>
     :root{--ink:#3a2e2a;--sub:#8a7a72;--gold:#c9a45c;--page:#fbf6f1;--line:#ecdfd4;}
     *{box-sizing:border-box}
+    [hidden]{display:none !important;}
     body{margin:0;font-family:'Jost','Noto Sans Khmer',sans-serif;background:var(--page);color:var(--ink);}
-    .km{font-family:'Noto Sans Khmer',sans-serif;}
-    .wrap{max-width:460px;margin:0 auto;padding:60px 20px 80px;text-align:center;}
+    .km{font-family:'Noto Sans Khmer',sans-serif;display:block;font-size:.92em;}
+    .wrap{max-width:480px;margin:0 auto;padding:60px 20px 80px;text-align:center;}
     h1{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:32px;margin:0 0 8px;}
-    .sub{color:var(--sub);margin-bottom:30px;line-height:1.6;}
+    .sub{color:var(--sub);margin:0 0 28px;line-height:1.6;}
     input{width:100%;text-align:center;font-family:inherit;font-size:22px;letter-spacing:.3em;text-transform:uppercase;
       color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;outline:none;}
     input:focus{border-color:var(--gold);}
-    button{cursor:pointer;font-family:inherit;letter-spacing:.16em;font-size:12px;text-transform:uppercase;
-      color:#fff;background:var(--gold);border:0;border-radius:100px;padding:15px 32px;margin-top:16px;}
-    .links{margin-top:26px;display:none;flex-direction:column;gap:12px;}
-    .links a{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;
-      text-decoration:none;color:var(--ink);font-size:15px;box-shadow:0 8px 24px rgba(58,46,42,.06);}
-    .links a b{color:var(--gold);}
-    .err{margin-top:16px;color:#a33;display:none;}
-    .signout{margin-top:26px;display:none;background:none;border:none;color:var(--sub);font-size:12px;
-      letter-spacing:.08em;text-transform:uppercase;text-decoration:underline;cursor:pointer;padding:0;}
-    .home{display:inline-block;margin-top:34px;color:var(--sub);font-size:13px;}
-    .muted{color:var(--sub);font-size:13px;line-height:1.7;margin:14px 0;}
-    .tg-btn{display:inline-block;background:#2aabee;color:#fff;text-decoration:none;border-radius:100px;
-      padding:14px 30px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-top:6px;}
-    #otp{letter-spacing:.5em;}
+    #otp,#lotp{letter-spacing:.5em;}
+    button,.btn{cursor:pointer;font-family:inherit;letter-spacing:.14em;font-size:12px;text-transform:uppercase;
+      color:#fff;background:var(--gold);border:0;border-radius:100px;padding:15px 32px;margin-top:16px;
+      text-decoration:none;display:inline-block;}
+    button:disabled{opacity:.6;cursor:default;}
+    .tg-btn{background:#2aabee;display:inline-flex;align-items:center;gap:10px;padding:16px 30px;font-size:13px;}
+    .tg-btn svg{width:20px;height:20px;}
     .linklike{background:none;border:none;color:var(--sub);text-decoration:underline;font-size:12px;
-      letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:12px;padding:0;display:block;
-      width:100%;}
+      letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:14px;padding:0;display:block;width:100%;}
+    .muted{color:var(--sub);font-size:13px;line-height:1.7;margin:14px 0;}
+    .err{margin-top:16px;color:#a33;line-height:1.6;}
+    .note{margin-top:16px;color:#3b7a4b;line-height:1.6;}
+    .divider{display:flex;align-items:center;gap:12px;color:var(--sub);font-size:12px;letter-spacing:.1em;
+      text-transform:uppercase;margin:30px 0 6px;}
+    .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line);}
+
+    /* account view */
+    .hello{font-family:'Cormorant Garamond',serif;font-size:30px;margin:0 0 6px;}
+    .cards{display:flex;flex-direction:column;gap:14px;margin-top:8px;text-align:left;}
+    .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(58,46,42,.06);}
+    .card .couple{font-family:'Cormorant Garamond',serif;font-size:22px;}
+    .card .meta{color:var(--sub);font-size:13px;margin-top:2px;}
+    .badge{display:block;width:fit-content;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:100px;
+      padding:3px 10px;margin-top:8px;background:#f4ece4;color:var(--sub);}
+    .badge.live{background:#e5f2e8;color:#3b7a4b;}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+    .actions a,.actions button{margin:0;padding:10px 16px;font-size:11px;letter-spacing:.1em;border-radius:100px;
+      text-decoration:none;text-transform:uppercase;cursor:pointer;font-family:inherit;}
+    .actions .pri{background:var(--gold);color:#fff;border:0;}
+    .actions .sec{background:#fff;color:var(--ink);border:1px solid var(--line);}
+    .empty{color:var(--sub);font-style:italic;padding:10px 0;}
+    .claim{margin-top:30px;background:#fff;border:1px dashed var(--line);border-radius:16px;padding:18px;}
+    .claim h2{font-size:15px;font-weight:500;margin:0 0 6px;}
+    .claim input{font-size:18px;padding:11px;}
+    .claim button{margin-top:10px;padding:12px 24px;}
+    .signout{margin-top:28px;background:none;border:none;color:var(--sub);font-size:12px;
+      letter-spacing:.08em;text-transform:uppercase;text-decoration:underline;padding:0;}
+    .home{display:inline-block;margin-top:34px;color:var(--sub);font-size:13px;}
   </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>My invitation</h1>
-  <p class="sub" id="intro">Enter the access code from your purchase.
-    <span class="km">បញ្ចូលលេខកូដចូលប្រើពីការទិញរបស់អ្នក។</span></p>
-  <div id="loginBox">
-    <input id="code" maxlength="8" placeholder="········" autocomplete="off">
-    <button id="go">Open · បើក</button>
-  </div>
 
-  <div id="linkBox" style="display:none">
-    <p class="muted">One-time step: connect Telegram so we can send you a secure login code.
-      <span class="km">ភ្ជាប់ Telegram ដើម្បីទទួលលេខកូដចូលដោយសុវត្ថិភាព។</span></p>
-    <a id="linkBtn" class="tg-btn" target="_blank" rel="noopener">Connect Telegram</a>
-    <p id="linkWait" class="muted">Waiting for you to press <b>Start</b> in Telegram…</p>
-  </div>
+  <p class="muted" id="loading">Loading… · កំពុងផ្ទុក…</p>
 
-  <div id="otpBox" style="display:none">
-    <p class="muted">We sent a 6-digit code to your Telegram. Enter it below.
-      <span class="km">យើងបានផ្ញើលេខកូដ ៦ ខ្ទង់ទៅ Telegram របស់អ្នក។</span></p>
-    <input id="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="······">
-    <button id="verify">Verify · បញ្ជាក់</button>
-    <button class="linklike" id="resend">Resend code · ផ្ញើម្តងទៀត</button>
-  </div>
+  <!-- ── Signed out ── -->
+  <section id="loginView" hidden>
+    <h1>My invitations</h1>
+    <p class="sub">Sign in to see and edit all your invitations.
+      <span class="km">ចូលគណនី ដើម្បីមើល និងកែប្រែប័ណ្ណអញ្ជើញរបស់អ្នក។</span></p>
 
-  <div class="err" id="err"></div>
-  <div class="links" id="links"></div>
-  <button class="signout" id="signout">Sign out · ចាកចេញ</button>
+    <div id="tgStart">
+      <button class="tg-btn" id="tgGo" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3l-3.3 15.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-4.9L18 6.6c.4-.3-.1-.5-.6-.2L7.4 12.7l-4.8-1.5c-1-.3-1-1 .2-1.5l18.7-7.2c.9-.3 1.6.2 1.3 1.8z"/></svg>
+        Continue with Telegram
+      </button>
+      <p class="muted">New here? This creates your account. · មិនទាន់មានគណនី? ចុចនេះដើម្បីបង្កើត។</p>
+    </div>
+
+    <div id="tgWait" hidden>
+      <p class="muted">In Telegram, tap <b>Start</b>. We&rsquo;ll send you a 6-digit code there.
+        <span class="km">នៅក្នុង Telegram សូមចុច Start។ យើងនឹងផ្ញើលេខកូដ ៦ ខ្ទង់ទៅអ្នក។</span></p>
+      <a class="btn tg-btn" id="tgOpen" target="_blank" rel="noopener">Open Telegram</a>
+      <p class="muted" id="tgWaitLine">Waiting for Telegram…</p>
+      <button class="linklike" id="tgCancel" type="button">Start over · ចាប់ផ្តើមឡើងវិញ</button>
+    </div>
+
+    <div id="tgOtp" hidden>
+      <p class="muted">Enter the 6-digit code we sent to your Telegram.
+        <span class="km">បញ្ចូលលេខកូដ ៦ ខ្ទង់ដែលយើងបានផ្ញើទៅ Telegram។</span></p>
+      <input id="lotp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="······">
+      <button id="tgVerify" type="button">Sign in · ចូល</button>
+      <button class="linklike" id="tgResend" type="button">Resend code · ផ្ញើម្តងទៀត</button>
+    </div>
+
+    <!-- Older way in: the access code from a purchase. It still works and now
+         also signs in to the account of the Telegram that receives the code. -->
+    <div class="divider">or · ឬ</div>
+    <button class="linklike" id="codeToggle" type="button">Sign in with an access code · ចូលដោយលេខកូដ</button>
+    <div id="codeBox" hidden>
+      <p class="muted">The access code from your purchase.
+        <span class="km">លេខកូដចូលប្រើពីការទិញរបស់អ្នក។</span></p>
+      <input id="code" maxlength="8" placeholder="········" autocomplete="off">
+      <button id="codeGo" type="button">Continue · បន្ត</button>
+      <div id="codeLink" hidden>
+        <p class="muted">One-time step: connect Telegram so we can send you a secure code.
+          <span class="km">ភ្ជាប់ Telegram ដើម្បីទទួលលេខកូដដោយសុវត្ថិភាព។</span></p>
+        <a id="codeLinkBtn" class="btn tg-btn" target="_blank" rel="noopener">Connect Telegram</a>
+        <p class="muted">Waiting for you to press <b>Start</b> in Telegram…</p>
+      </div>
+      <div id="codeOtp" hidden>
+        <p class="muted">Enter the 6-digit code we sent to your Telegram.</p>
+        <input id="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="······">
+        <button id="codeVerify" type="button">Sign in · ចូល</button>
+        <button class="linklike" id="codeResend" type="button">Resend code · ផ្ញើម្តងទៀត</button>
+      </div>
+    </div>
+
+    <div class="err" id="loginErr" hidden></div>
+  </section>
+
+  <!-- ── Signed in ── -->
+  <section id="accountView" hidden>
+    <p class="hello" id="hello">My invitations</p>
+    <p class="sub">Every invitation on your account. · ប័ណ្ណអញ្ជើញទាំងអស់របស់អ្នក។</p>
+    <div class="cards" id="cards"></div>
+
+    <div class="claim">
+      <h2>Add an invitation · បន្ថែមប័ណ្ណអញ្ជើញ</h2>
+      <p class="muted" style="margin:0 0 10px">Bought one before you had an account, or while signed out? Enter its access code.
+        <span class="km">បញ្ចូលលេខកូដចូលប្រើ ដើម្បីបន្ថែមវាទៅគណនីរបស់អ្នក។</span></p>
+      <input id="claimCode" maxlength="8" placeholder="········" autocomplete="off">
+      <button id="claimGo" type="button">Add · បន្ថែម</button>
+      <div class="err" id="claimErr" hidden></div>
+    </div>
+
+    <button class="signout" id="signout" type="button">Sign out · ចាកចេញ</button>
+  </section>
+
   <br/>
   <a class="home" href="/">← Back to templates · ត្រឡប់ទៅគំរូ</a>
 </div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var err = $('err'), links = $('links'), signout = $('signout');
-  var loginBox = $('loginBox'), linkBox = $('linkBox'), otpBox = $('otpBox');
-  var currentOrderId = null, lastCode = null, linkToken = null, linkTimer = null;
+  var timer = null, loginToken = null, codeOrderId = null, lastCode = null;
 
-  function stopPolling() { if (linkTimer) { clearInterval(linkTimer); linkTimer = null; } }
-  function hideAll() {
-    loginBox.style.display = linkBox.style.display = otpBox.style.display = 'none';
-    links.style.display = signout.style.display = err.style.display = 'none';
-    stopPolling();
-  }
-  function showErr(msg) { err.textContent = msg; err.style.display = msg ? 'block' : 'none'; }
-
-  function showLogin() { hideAll(); loginBox.style.display = 'block'; $('code').value = ''; }
-  function showOtp() { hideAll(); otpBox.style.display = 'block'; $('otp').value = ''; $('otp').focus(); }
-
-  function card(href, html) { return '<a href="' + href + '">' + html + '</a>'; }
-
-  function renderLinks(d) {
-    hideAll();
-    signout.style.display = 'inline-block';
-    var items = [];
-    if (d.status === 'pending_payment' || d.status === 'slip_uploaded') {
-      items.push(card('/pay.html?order=' + encodeURIComponent(d.orderId || ''),
-        '💳 <b>Finish your payment</b><br>បញ្ចប់ការទូទាត់របស់អ្នក'));
-    } else if (d.status === 'paid') {
-      items.push(card('/intake.html?session_id=' + encodeURIComponent(d.orderId || ''),
-        '📝 <b>Fill in your wedding details</b><br>បំពេញព័ត៌មានពិធីមង្គលការ'));
-    } else {
-      items.push(card(d.inviteUrl, '💍 <b>View my invitation</b><br>មើលប័ណ្ណអញ្ជើញរបស់ខ្ញុំ'));
-      items.push(card(d.dashboardUrl, '📊 <b>RSVP dashboard &amp; guest links</b><br>ផ្ទាំង RSVP និងតំណភ្ញៀវ'));
-      items.push(card('/edit.html', '✏️ <b>Edit details</b><br>កែសម្រួលព័ត៌មាន'));
-    }
-    links.innerHTML = items.join('');
-    links.style.display = 'flex';
-  }
-
-  function api(path, opts) {
+  function api(path, body) {
+    var opts = body === undefined ? {} : {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    };
     return fetch(path, opts).then(function (r) {
-      return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+      return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, d: d }; });
     });
   }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
+  function msg(id, text, cls) {
+    var el = $(id);
+    el.className = cls || 'err';
+    el.innerHTML = text || '';
+    el.hidden = !text;
+  }
+  function only(ids, on) { ids.forEach(function (id) { $(id).hidden = id !== on; }); }
 
-  function start(code) {
-    if (!code) return;
-    lastCode = code;
-    var btn = $('go'); btn.disabled = true;
-    api('/api/auth/start', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code }),
-    }).then(function (res) {
-      btn.disabled = false;
-      if (!res.ok) { showLogin(); showErr(res.d.error || 'Something went wrong.'); return; }
-      currentOrderId = res.d.orderId;
-      if (res.d.step === 'otp') showOtp();
-      else if (res.d.step === 'link') showLink(res.d);
-    }).catch(function () { btn.disabled = false; showLogin(); showErr('Something went wrong — try again.'); });
+  /* ── Signed-out view ── */
+  function showLogin() {
+    stopPoll();
+    $('loading').hidden = true;
+    $('accountView').hidden = true;
+    $('loginView').hidden = false;
+    only(['tgStart', 'tgWait', 'tgOtp'], 'tgStart');
+    msg('loginErr', '');
   }
 
-  function showLink(d) {
-    hideAll();
-    linkBox.style.display = 'block';
-    linkToken = d.linkToken;
-    if (d.linkUrl) $('linkBtn').href = d.linkUrl;
-    else showErr('Telegram isn’t configured yet — please contact us.');
-    linkTimer = setInterval(function () {
-      api('/api/auth/link-status?token=' + encodeURIComponent(linkToken)).then(function (res) {
-        if (res.d && res.d.linked) { stopPolling(); showOtp(); }
+  // Telegram login. The tab for t.me is opened inside the click (so it isn't
+  // blocked as a popup) and pointed at the bot once the token arrives.
+  $('tgGo').addEventListener('click', function () {
+    var btn = this; btn.disabled = true; msg('loginErr', '');
+    var win = null;
+    try { win = window.open('', '_blank'); } catch (e) { /* blocked */ }
+    api('/api/account/login/start', {}).then(function (res) {
+      btn.disabled = false;
+      if (!res.ok || !res.d.token) {
+        if (win) win.close();
+        msg('loginErr', esc(res.d.error || 'Something went wrong — try again.'));
+        return;
+      }
+      loginToken = res.d.token;
+      if (res.d.linkUrl) {
+        $('tgOpen').href = res.d.linkUrl;
+        if (win) win.location.href = res.d.linkUrl;
+      } else if (win) win.close();
+      only(['tgStart', 'tgWait', 'tgOtp'], 'tgWait');
+      pollLogin();
+    }).catch(function () {
+      btn.disabled = false; if (win) win.close();
+      msg('loginErr', 'Something went wrong — try again.');
+    });
+  });
+
+  function pollLogin() {
+    stopPoll();
+    function tick() {
+      api('/api/account/login/status?token=' + encodeURIComponent(loginToken)).then(function (res) {
+        if (res.d.expired) { showLogin(); msg('loginErr', 'That login expired — please try again.'); return; }
+        if (res.d.ready) {
+          stopPoll();
+          only(['tgStart', 'tgWait', 'tgOtp'], 'tgOtp');
+          $('lotp').value = ''; $('lotp').focus();
+        }
+      }).catch(function () {});
+    }
+    tick();
+    timer = setInterval(tick, 2500);
+  }
+  $('tgCancel').addEventListener('click', showLogin);
+
+  function tgVerify() {
+    var otp = $('lotp').value.trim();
+    if (!otp) return;
+    var btn = $('tgVerify'); btn.disabled = true;
+    api('/api/account/login/verify', { token: loginToken, otp: otp }).then(function (res) {
+      btn.disabled = false;
+      if (!res.ok) { msg('loginErr', esc(res.d.error || 'Incorrect code.')); return; }
+      loadAccount();
+    }).catch(function () { btn.disabled = false; msg('loginErr', 'Something went wrong — try again.'); });
+  }
+  $('tgVerify').addEventListener('click', tgVerify);
+  $('lotp').addEventListener('keydown', function (e) { if (e.key === 'Enter') tgVerify(); });
+  $('tgResend').addEventListener('click', function () {
+    api('/api/account/login/resend', { token: loginToken }).then(function (res) {
+      if (!res.ok) msg('loginErr', esc(res.d.error || 'Please wait before asking for another code.'));
+      else msg('loginErr', 'A new code was sent to your Telegram.', 'note');
+    });
+  });
+
+  // Access-code sign-in (the pre-accounts flow, unchanged on the server).
+  $('codeToggle').addEventListener('click', function () {
+    $('codeBox').hidden = !$('codeBox').hidden;
+    if (!$('codeBox').hidden) $('code').focus();
+  });
+  function codeStart(code) {
+    if (!code) return;
+    lastCode = code; msg('loginErr', '');
+    var btn = $('codeGo'); btn.disabled = true;
+    api('/api/auth/start', { code: code }).then(function (res) {
+      btn.disabled = false;
+      if (!res.ok) { msg('loginErr', esc(res.d.error || 'Something went wrong.')); return; }
+      codeOrderId = res.d.orderId;
+      if (res.d.step === 'otp') { $('codeLink').hidden = true; $('codeOtp').hidden = false; $('otp').focus(); }
+      else if (res.d.step === 'link') codeLink(res.d);
+    }).catch(function () { btn.disabled = false; msg('loginErr', 'Something went wrong — try again.'); });
+  }
+  function codeLink(d) {
+    $('codeLink').hidden = false; $('codeOtp').hidden = true;
+    if (d.linkUrl) $('codeLinkBtn').href = d.linkUrl;
+    else msg('loginErr', 'Telegram isn’t configured yet — please contact us.');
+    stopPoll();
+    timer = setInterval(function () {
+      api('/api/auth/link-status?token=' + encodeURIComponent(d.linkToken)).then(function (res) {
+        if (res.d && res.d.linked) {
+          stopPoll(); $('codeLink').hidden = true; $('codeOtp').hidden = false; $('otp').focus();
+        }
       }).catch(function () {});
     }, 2500);
   }
-
-  function verify() {
+  function codeVerify() {
     var otp = $('otp').value.trim();
     if (!otp) return;
-    var btn = $('verify'); btn.disabled = true;
-    api('/api/auth/verify', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderId: currentOrderId, otp: otp }),
-    }).then(function (res) {
+    var btn = $('codeVerify'); btn.disabled = true;
+    api('/api/auth/verify', { orderId: codeOrderId, otp: otp }).then(function (res) {
       btn.disabled = false;
-      if (!res.ok) { showErr(res.d.error || 'Incorrect code.'); return; }
-      renderLinks(res.d);
-    }).catch(function () { btn.disabled = false; showErr('Something went wrong — try again.'); });
+      if (!res.ok) { msg('loginErr', esc(res.d.error || 'Incorrect code.')); return; }
+      loadAccount();
+    }).catch(function () { btn.disabled = false; msg('loginErr', 'Something went wrong — try again.'); });
   }
-
-  function resend() {
+  $('codeGo').addEventListener('click', function () { codeStart($('code').value.trim().toUpperCase()); });
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') codeStart(e.target.value.trim().toUpperCase()); });
+  $('codeVerify').addEventListener('click', codeVerify);
+  $('otp').addEventListener('keydown', function (e) { if (e.key === 'Enter') codeVerify(); });
+  $('codeResend').addEventListener('click', function () {
     if (!lastCode) return;
-    showErr('');
-    api('/api/auth/start', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: lastCode }),
-    }).then(function (res) {
-      if (!res.ok) showErr(res.d.error || 'Please wait before requesting another code.');
-      else if (res.d.step === 'otp') showErr('A new code was sent to your Telegram.');
+    api('/api/auth/start', { code: lastCode }).then(function (res) {
+      if (!res.ok) msg('loginErr', esc(res.d.error || 'Please wait before asking for another code.'));
+      else msg('loginErr', 'A new code was sent to your Telegram.', 'note');
     });
-  }
-
-  $('go').addEventListener('click', function () { start($('code').value.trim().toUpperCase()); });
-  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') start(e.target.value.trim().toUpperCase()); });
-  $('verify').addEventListener('click', verify);
-  $('otp').addEventListener('keydown', function (e) { if (e.key === 'Enter') verify(); });
-  $('resend').addEventListener('click', resend);
-  signout.addEventListener('click', function () {
-    api('/api/auth/logout', { method: 'POST' }).then(showLogin).catch(showLogin);
   });
 
-  // Returning visitors with a valid session skip straight to their links.
-  api('/api/auth/me').then(function (res) {
-    if (res.ok && res.d.ok) renderLinks(res.d);
-    else showLogin();
-  }).catch(showLogin);
+  /* ── Signed-in view ── */
+  var STATUS = {
+    pending_payment: ['Waiting for payment', 'រង់ចាំការទូទាត់'],
+    slip_uploaded: ['Payment being checked', 'កំពុងពិនិត្យការទូទាត់'],
+    paid: ['Paid — add your details', 'បានបង់ — បំពេញព័ត៌មាន'],
+    intake_received: ['Being prepared', 'កំពុងរៀបចំ'],
+    published: ['Live', 'ដំណើរការ'],
+  };
+
+  function cardHtml(v) {
+    var st = STATUS[v.status] || [v.status, ''];
+    var live = !!v.inviteUrl;
+    var acts = [];
+    if (v.status === 'pending_payment' || v.status === 'slip_uploaded') {
+      acts.push('<a class="pri" href="/pay.html?order=' + encodeURIComponent(v.orderId) + '">Finish payment · បង់ប្រាក់</a>');
+    } else if (v.status === 'paid') {
+      acts.push('<a class="pri" href="/intake.html?session_id=' + encodeURIComponent(v.orderId) + '">Add wedding details · បំពេញព័ត៌មាន</a>');
+    }
+    if (live) {
+      acts.push('<button class="pri" data-edit="' + esc(v.orderId) + '" type="button">Edit · កែប្រែ</button>');
+      acts.push('<a class="sec" href="' + esc(v.inviteUrl) + '" target="_blank" rel="noopener">View · មើល</a>');
+      acts.push('<a class="sec" href="' + esc(v.dashboardUrl) + '" target="_blank" rel="noopener">RSVPs &amp; guests · RSVP</a>');
+    }
+    return '<div class="card">' +
+      '<div class="couple">' + esc(v.couple || 'Your invitation') + '</div>' +
+      '<div class="meta">' + esc(v.templateName) + (v.date ? ' · ' + esc(v.date) : '') + '</div>' +
+      '<span class="badge' + (live ? ' live' : '') + '">' + esc(st[0]) + (st[1] ? ' · ' + esc(st[1]) : '') + '</span>' +
+      (acts.length ? '<div class="actions">' + acts.join('') + '</div>' : '') +
+      '</div>';
+  }
+
+  function loadAccount() {
+    stopPoll();
+    return api('/api/account').then(function (res) {
+      if (!res.ok || !res.d.ok) { showLogin(); return; }
+      $('loading').hidden = true;
+      $('loginView').hidden = true;
+      $('accountView').hidden = false;
+      $('hello').textContent = res.d.name ? 'Hi, ' + res.d.name : 'My invitations';
+      var list = res.d.invitations || [];
+      $('cards').innerHTML = list.length ? list.map(cardHtml).join('') :
+        '<p class="empty">No invitations yet. <a href="/">Browse templates →</a></p>';
+    }).catch(showLogin);
+  }
+
+  // Edit: make this order the one edit.html works on, then go there.
+  $('cards').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-edit]');
+    if (!btn) return;
+    btn.disabled = true;
+    api('/api/account/open', { orderId: btn.getAttribute('data-edit') }).then(function (res) {
+      if (res.ok) location.href = '/edit.html';
+      else { btn.disabled = false; if (res.status === 401) showLogin(); }
+    }).catch(function () { btn.disabled = false; });
+  });
+
+  function claim() {
+    var code = $('claimCode').value.trim().toUpperCase();
+    if (!code) return;
+    var btn = $('claimGo'); btn.disabled = true; msg('claimErr', '');
+    api('/api/account/claim', { code: code }).then(function (res) {
+      btn.disabled = false;
+      if (res.status === 401) { showLogin(); return; }
+      if (!res.ok) { msg('claimErr', esc(res.d.error || 'Something went wrong.')); return; }
+      $('claimCode').value = '';
+      loadAccount().then(function () { msg('claimErr', 'Added to your account.', 'note'); });
+    }).catch(function () { btn.disabled = false; msg('claimErr', 'Something went wrong — try again.'); });
+  }
+  $('claimGo').addEventListener('click', claim);
+  $('claimCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') claim(); });
+
+  $('signout').addEventListener('click', function () {
+    api('/api/auth/logout', {}).then(showLogin).catch(showLogin);
+  });
+
+  loadAccount();
 })();
 </script>
 </body>
