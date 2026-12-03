@@ -384,55 +384,128 @@ body.km {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 20px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow);
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
 }
 
-.card-preview-link {
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 50px rgba(58, 46, 42, 0.13);
+}
+
+/* The stage: a soft wash of the template's own colour with a phone on it. */
+.card-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background:
+    radial-gradient(120% 90% at 50% 15%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tpl) 16%, #fbf6f1), color-mix(in srgb, var(--tpl) 34%, #fbf6f1));
+}
+
+.phone {
   display: block;
-  padding: 34px 20px;
-  text-align: center;
-  color: #fff;
-  text-decoration: none;
-  font-family: "Cormorant Garamond", serif;
-  font-weight: 600;
-  font-size: 1.3rem;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  height: 88%;
+  aspect-ratio: 1 / 2;
+  padding: 5px;
+  border-radius: 26px;
+  background: #1f1b1a;
+  box-shadow: 0 22px 40px rgba(58, 46, 42, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  transition: transform 0.45s ease;
+}
+
+.card:hover .phone {
+  transform: translateY(-4px) scale(1.02);
+}
+
+.phone-screen {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 21px;
+  background: color-mix(in srgb, var(--tpl) 22%, #fbf6f1);
+}
+
+/* shimmer until the cover has loaded */
+.phone-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: shimmer 1.6s linear infinite;
+  transition: opacity 0.4s ease;
+}
+
+.phone-screen.loaded::after {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes shimmer {
+  to { background-position: -250% 0; }
+}
+
+.phone-screen iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  height: 780px;
+  border: 0;
+  transform: scale(var(--scale, 0.5));
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 
 .card-body {
-  padding: 20px 22px 22px;
+  padding: 16px 18px 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   flex: 1;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .card-body h2 {
   margin: 0;
   font-family: "Cormorant Garamond", serif;
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-weight: 600;
+  line-height: 1.15;
 }
 
-.card-body p {
-  margin: 0;
-  color: var(--sub);
-  font-size: 0.88rem;
-  line-height: 1.6;
-  flex: 1;
-}
-
-.card-footer {
+.tags {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 6px;
+}
+
+.tag {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: capitalize;
+  color: var(--sub);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 9px;
 }
 
 .price {
@@ -440,22 +513,32 @@ body.km {
   font-weight: 600;
   font-size: 1.2rem;
   color: var(--gold);
+  white-space: nowrap;
 }
 
 .card-actions {
   display: flex;
   gap: 8px;
+  margin-top: auto;
+}
+
+.card-actions > * {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
 }
 
 .preview-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   background: transparent;
   color: var(--ink);
   border: 1px solid var(--gold);
-  padding: 8px 16px;
+  padding: 9px 16px;
   border-radius: 999px;
   cursor: pointer;
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
   text-decoration: none;
@@ -466,15 +549,19 @@ body.km {
 }
 
 .buy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--accent);
   color: var(--accent-ink);
   border: none;
-  padding: 8px 18px;
+  padding: 9px 18px;
   border-radius: 999px;
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 600;
   font-family: inherit;
+  text-decoration: none;
 }
 
 .buy-btn:hover {
@@ -484,6 +571,250 @@ body.km {
 .buy-btn:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* ---- Full-size preview popup ---- */
+html.pv-open,
+html.pv-open body {
+  overflow: hidden;
+}
+
+.pv-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pv-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(40, 30, 28, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.pv-dialog {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  padding: 24px;
+  max-height: 100vh;
+}
+
+.pv-device {
+  width: min(390px, calc((100vh - 64px) / 2));
+  aspect-ratio: 1 / 2;
+  padding: 8px;
+  border-radius: 40px;
+  background: #1f1b1a;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.pv-device iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 32px;
+  background: #fbf6f1;
+}
+
+.pv-info {
+  width: 280px;
+  color: #fff;
+}
+
+.pv-count {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  opacity: 0.7;
+}
+
+.pv-info h2 {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.pv-price {
+  margin: 6px 0 14px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.4rem;
+  color: #e6c98d;
+}
+
+.pv-desc {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  opacity: 0.85;
+}
+
+.pv-hint {
+  margin: 0 0 20px;
+  font-size: 0.78rem;
+  opacity: 0.6;
+}
+
+.pv-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pv-actions .preview-btn {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.pv-actions .preview-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pv-close,
+.pv-nav {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pv-close {
+  top: 16px;
+  right: 16px;
+  font-size: 16px;
+  position: fixed;
+}
+
+.pv-close:hover,
+.pv-nav:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.pv-nav {
+  position: static;
+  flex: none;
+  font-size: 28px;
+}
+
+.pv-nav[hidden] {
+  display: none;
+}
+
+/* Narrow screens: the details become a slim bar under the phone. */
+@media (max-width: 860px) {
+  .pv-dialog {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .pv-device {
+    width: min(390px, calc((100vh - 150px) / 2));
+  }
+
+  .pv-info {
+    order: 3;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .pv-info h2 {
+    font-size: 1.4rem;
+  }
+
+  .pv-count,
+  .pv-desc,
+  .pv-hint,
+  .pv-actions .preview-btn {
+    display: none;
+  }
+
+  .pv-price {
+    margin: 0;
+  }
+}
+
+/* On a phone the preview is the whole screen, with a slim bar at the bottom. */
+@media (max-width: 640px) {
+  .pv-dialog {
+    padding: 0;
+    gap: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pv-device {
+    width: 100%;
+    height: calc(100% - 64px);
+    aspect-ratio: auto;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .pv-info {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    padding: 0 76px;
+    background: #2a2220;
+    justify-content: space-between;
+  }
+
+  .pv-info h2 {
+    font-size: 1.15rem;
+  }
+
+  .pv-price {
+    display: none;
+  }
+
+  .pv-actions .buy-btn {
+    padding: 9px 14px;
+  }
+
+  .pv-device iframe {
+    border-radius: 0;
+  }
+
+  .pv-nav {
+    position: fixed;
+    bottom: 10px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .pv-prev {
+    left: 16px;
+  }
+
+  .pv-next {
+    right: 16px;
+  }
+
+  .pv-close {
+    background: rgba(40, 30, 28, 0.55);
+  }
 }
 
 .no-results {
@@ -892,8 +1223,58 @@ body.km .review-quote {
   }
 
   .catalog {
-    grid-template-columns: 1fr;
-    padding: 0 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 0 12px;
+  }
+
+  .card {
+    border-radius: 16px;
+  }
+
+  .card-stage {
+    aspect-ratio: 3 / 4;
+  }
+
+  .phone {
+    height: 90%;
+    padding: 3px;
+    border-radius: 16px;
+  }
+
+  .phone-screen {
+    border-radius: 13px;
+  }
+
+  .card-body {
+    padding: 12px 12px 14px;
+    gap: 8px;
+  }
+
+  .card-title-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .card-body h2 {
+    font-size: 1.1rem;
+  }
+
+  .price {
+    font-size: 1rem;
+  }
+
+  .tags {
+    display: none;
+  }
+
+  .card-actions {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .card-actions > * {
+    padding: 8px 10px;
   }
 
   .features-section,
@@ -901,9 +1282,6 @@ body.km .review-quote {
     padding: 44px 16px;
   }
 
-  .card-actions {
-    flex-wrap: wrap;
-  }
 }
 
 /* `hidden` must win over component display rules (e.g. hidden store sections/links). */
