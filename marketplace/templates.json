@@ -40,6 +40,22 @@
       "bilingual": true }
   },
   {
+    "id": "rose-colonnade",
+    "name": "Rose Colonnade",
+    "description": "A blush stone palace arch hung with lilac wisteria, garden roses climbing the columns and a floor of petals — with the couple's monogram, a Khmer title and a tap-to-open cover.",
+    "descriptionKm": "ទ្វារខឿនវិមានពណ៌ផ្កាឈូកស្រាល ព្យួរដោយផ្កាវីស្ទើរៀ ផ្កាកុលាបឡើងតាមសសរ និងកម្រាលផ្កា — ជាមួយអក្សរកាត់ឈ្មោះគូស្នេហ៍ ចំណងជើងខ្មែរ និងប៊ូតុងបើកធៀប។",
+    "price": "$49",
+    "previewUrl": "/templates/rose-colonnade/",
+    "stripePriceId": "price_REPLACE_ME_COLONNADE",
+    "accent": "#b86b74",
+    "tags": ["khmer", "floral", "romantic", "illustrated", "animated", "pink"],
+    "slots": { "heroPhoto": false,
+      "coverArt": true,
+      "preWedding": true,
+      "contacts": true,
+      "bilingual": true }
+  },
+  {
     "id": "highland-reverie",
     "name": "Highland Reverie",
     "description": "An arched garden window onto misty lavender mountains — drifting cloud, blooms spilling over the arch, and butterflies streaming through from the first screen to the last.",
