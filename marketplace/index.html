@@ -4,6 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Weditation — Wedding Invitation Templates</title>
+  <meta name="description" content="Khmer &amp; English wedding e-invitations, delivered as a link. A personal link for every guest, online RSVP, guest wishes and a live dashboard." />
+  <!-- Link previews (Facebook, Messenger, Telegram, TikTok, X). The image must be an absolute URL. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Weditation" />
+  <meta property="og:url" content="https://weditation.love/" />
+  <meta property="og:title" content="Weditation — Khmer wedding e-invitations" />
+  <meta property="og:description" content="Beautiful Khmer &amp; English wedding invitations, delivered as a link. Personal guest links, online RSVP, guest wishes and a live dashboard. ធៀបអាពាហ៍ពិពាហ៍អេឡិចត្រូនិក" />
+  <meta property="og:image" content="https://weditation.love/assets/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Weditation wedding invitation templates shown on three phones" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="km_KH" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Weditation — Khmer wedding e-invitations" />
+  <meta name="twitter:description" content="Khmer &amp; English wedding e-invitations, delivered as a link." />
+  <meta name="twitter:image" content="https://weditation.love/assets/og-image.jpg" />
+  <link rel="canonical" href="https://weditation.love/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,700;1,800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -17,7 +35,9 @@
       <a class="brand" href="#home"><img class="brand-logo" src="/assets/logo.svg" alt="Weditation" /></a>
       <div class="topbar-links">
         <a href="#templates" class="nav-link" data-nav="templates" data-en="Templates" data-km="គំរូ">Templates</a>
-        <a href="#features" class="nav-link" data-nav="features" data-en="Features" data-km="លក្ខណៈពិសេស">Features</a>
+        <a href="#features" class="nav-link" data-nav="features" hidden data-en="Features" data-km="លក្ខណៈពិសេស">Features</a>
+        <a href="#past" class="nav-link" data-nav="past" hidden data-en="Our Work" data-km="ស្នាដៃរបស់យើង">Our Work</a>
+        <a href="#pricing" class="nav-link" data-nav="pricing" data-en="Pricing" data-km="តម្លៃ">Pricing</a>
         <a href="#reviews" class="nav-link" data-nav="reviews" hidden data-en="Reviews" data-km="មតិយោបល់">Reviews</a>
         <a href="#offer" class="nav-link" data-nav="offer" data-en="What We Offer" data-km="អ្វីដែលយើងផ្តល់ជូន">What We Offer</a>
       </div>
@@ -44,6 +64,7 @@
 
       <div class="chips-row" id="chipsRow">
         <button class="chip active" data-tag="all" data-en="All" data-km="ទាំងអស់">All</button>
+        <button class="chip" data-tag="khmer-classic" data-en="Khmer Classic" data-km="ខ្មែរបុរាណ">Khmer Classic</button>
         <button class="chip" data-tag="garden" data-en="Garden" data-km="សួនច្បារ">Garden</button>
         <button class="chip" data-tag="evening" data-en="Evening" data-km="ល្ងាច">Evening</button>
         <button class="chip" data-tag="minimal" data-en="Minimal" data-km="សាមញ្ញ">Minimal</button>
@@ -61,30 +82,176 @@
       <main id="catalog" class="catalog">
         <p class="loading" data-en="Loading templates…" data-km="កំពុងផ្ទុកគំរូ...">Loading templates…</p>
       </main>
+      <nav class="pager" id="pager" aria-label="Template pages"></nav>
     </section>
 
-    <section id="features" class="features-section">
+    <section id="tour" class="tour-section">
+      <p class="eyebrow" data-en="How it works" data-km="របៀបដំណើរការ">How it works</p>
+      <h2 class="section-title" data-en="See it in action" data-km="មើលវាដំណើរការ">See it in action</h2>
+      <p class="tour-lead" data-en="Everything you need to invite, track and thank your guests — all from your phone." data-km="គ្រប់យ៉ាងដែលអ្នកត្រូវការ ដើម្បីអញ្ជើញ តាមដាន និងអរគុណភ្ញៀវ — ពីទូរស័ព្ទរបស់អ្នក។">Everything you need to invite, track and thank your guests — all from your phone.</p>
+      <div class="tour" id="tourBox">
+        <div class="tour-tabs" role="tablist"><button class="tour-tab is-active" type="button" role="tab" aria-selected="true" data-i="0"><span data-en="Edit" data-km="កែប្រែ">Edit</span><i class="tour-bar"></i></button><button class="tour-tab" type="button" role="tab" aria-selected="false" data-i="1"><span data-en="Guest list" data-km="បញ្ជីភ្ញៀវ">Guest list</span><i class="tour-bar"></i></button><button class="tour-tab" type="button" role="tab" aria-selected="false" data-i="2"><span data-en="Shareable links" data-km="តំណចែករំលែក">Shareable links</span><i class="tour-bar"></i></button><button class="tour-tab" type="button" role="tab" aria-selected="false" data-i="3"><span data-en="RSVP" data-km="ការចូលរួម">RSVP</span><i class="tour-bar"></i></button><button class="tour-tab" type="button" role="tab" aria-selected="false" data-i="4"><span data-en="Telegram alerts" data-km="ជូនដំណឹង Telegram">Telegram alerts</span><i class="tour-bar"></i></button><button class="tour-tab" type="button" role="tab" aria-selected="false" data-i="5"><span data-en="Dashboard" data-km="ផ្ទាំងគ្រប់គ្រង">Dashboard</span><i class="tour-bar"></i></button><button class="tour-tab" type="button" role="tab" aria-selected="false" data-i="6"><span data-en="Wishes" data-km="ពាក្យជូនពរ">Wishes</span><i class="tour-bar"></i></button></div>
+        <div class="tour-stage">
+        <article class="tour-slide is-active" role="tabpanel" data-i="0">
+          <div class="tour-copy">
+            <span class="tour-num">01</span>
+            <h3 data-en="Edit on the go" data-km="កែប្រែបានគ្រប់ទីកន្លែង">Edit on the go</h3>
+            <p data-en="Change names, date, venue, photos or music from your phone — your guests see the update the moment you save." data-km="ប្តូរឈ្មោះ កាលបរិច្ឆេទ ទីតាំង រូបថត ឬតន្ត្រីពីទូរស័ព្ទ — ភ្ញៀវឃើញការកែប្រែភ្លាមៗពេលអ្នករក្សាទុក។">Change names, date, venue, photos or music from your phone — your guests see the update the moment you save.</p>
+            <ul class="tour-points"><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="No app to install" data-km="មិនចាំបាច់ដំឡើងកម្មវិធី">No app to install</span></li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Changes go live instantly" data-km="ការកែប្រែបង្ហាញភ្លាមៗ">Changes go live instantly</span></li></ul>
+          </div>
+          <div class="tour-visual"><div class="mk-phone"><div class="mk-screen mk-edit">
+  <div class="mk-bar"><span data-en="Edit invitation" data-km="កែប្រែធៀប">Edit invitation</span></div>
+  <label class="mk-field"><small data-en="Groom" data-km="កូនកម្លោះ">Groom</small><span class="mk-input">កូនកម្លោះ</span></label>
+  <label class="mk-field"><small data-en="Bride" data-km="កូនក្រមុំ">Bride</small><span class="mk-input">កូនក្រមុំ</span></label>
+  <label class="mk-field"><small data-en="Wedding date" data-km="កាលបរិច្ឆេទ">Wedding date</small><span class="mk-input mk-typing">20 · 12 · 2026</span></label>
+  <div class="mk-photos"><i></i><i></i><i></i><b>+</b></div>
+  <div class="mk-btn"><span data-en="Save changes" data-km="រក្សាទុក">Save changes</span></div>
+  <div class="mk-toast"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> <span data-en="Saved — guests see it now" data-km="បានរក្សាទុក — ភ្ញៀវឃើញភ្លាមៗ">Saved — guests see it now</span></div>
+</div></div></div>
+        </article>
+        <article class="tour-slide" role="tabpanel" data-i="1">
+          <div class="tour-copy">
+            <span class="tour-num">02</span>
+            <h3 data-en="Upload your Excel guest list" data-km="បញ្ចូលបញ្ជីភ្ញៀវពី Excel">Upload your Excel guest list</h3>
+            <p data-en="Drop in your Excel or CSV list — a prefix and a name on each row — and every guest is added in seconds." data-km="បញ្ចូលបញ្ជី Excel ឬ CSV — គោរមងារ និងឈ្មោះក្នុងមួយជួរ — ភ្ញៀវទាំងអស់ត្រូវបានបញ្ចូលក្នុងប៉ុន្មានវិនាទី។">Drop in your Excel or CSV list — a prefix and a name on each row — and every guest is added in seconds.</p>
+            <ul class="tour-points"><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en=".xlsx, .xls or .csv" data-km=".xlsx, .xls ឬ .csv">.xlsx, .xls or .csv</span></li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Re-upload anytime to update" data-km="បញ្ចូលម្តងទៀតបានគ្រប់ពេល">Re-upload anytime to update</span></li></ul>
+          </div>
+          <div class="tour-visual"><div class="mk-window"><div class="mk-chrome"><i></i><i></i><i></i><span>guests.xlsx</span></div>
+<div class="mk-sheet">
+  <table><thead><tr><th>A · <span data-en="Prefix" data-km="គោរមងារ">Prefix</span></th><th>B · <span data-en="Name" data-km="ឈ្មោះ">Name</span></th></tr></thead><tbody><tr style="--d:0"><td>Mr.</td><td>Sok Dara</td></tr><tr style="--d:1"><td>Ms.</td><td>Chan Sreypov</td></tr><tr style="--d:2"><td>Mr. &amp; Mrs.</td><td>Heng Vibol</td></tr><tr style="--d:3"><td>Dr.</td><td>Kim Sokha</td></tr><tr style="--d:4"><td>Ms.</td><td>Ly Monika</td></tr></tbody></table>
+  <div class="mk-upload"><div class="mk-prog"><i></i></div><p><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> <b>120</b> <span data-en="guests imported" data-km="ភ្ញៀវត្រូវបានបញ្ចូល">guests imported</span></p></div>
+</div></div></div>
+        </article>
+        <article class="tour-slide" role="tabpanel" data-i="2">
+          <div class="tour-copy">
+            <span class="tour-num">03</span>
+            <h3 data-en="A personal link for every guest" data-km="តំណផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវម្នាក់ៗ">A personal link for every guest</h3>
+            <p data-en="Each guest gets their own link that greets them by name. Copy it and send it on Telegram, Messenger or SMS." data-km="ភ្ញៀវម្នាក់ៗទទួលបានតំណផ្ទាល់ខ្លួន ដែលស្វាគមន៍ដោយឈ្មោះ។ ចម្លង ហើយផ្ញើតាម Telegram, Messenger ឬ SMS។">Each guest gets their own link that greets them by name. Copy it and send it on Telegram, Messenger or SMS.</p>
+            <ul class="tour-points"><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Their name on the cover" data-km="ឈ្មោះភ្ញៀវនៅលើគម្រប">Their name on the cover</span></li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="One tap to copy" data-km="ចម្លងតែមួយចុច">One tap to copy</span></li></ul>
+          </div>
+          <div class="tour-visual"><div class="mk-window"><div class="mk-chrome"><i></i><i></i><i></i><span><span data-en="Guest links" data-km="តំណភ្ញៀវ">Guest links</span></span></div>
+<ul class="mk-links"><li style="--d:0"><span class="mk-av">S</span><div><b>Sok Dara</b><code>weditation.love/i/your-names/sok-dara</code></div><em><span data-en="Copy" data-km="ចម្លង">Copy</span></em></li><li style="--d:1"><span class="mk-av">C</span><div><b>Chan Sreypov</b><code>weditation.love/i/your-names/chan-sreypov</code></div><em><span data-en="Copy" data-km="ចម្លង">Copy</span></em></li><li style="--d:2"><span class="mk-av">H</span><div><b>Heng Vibol</b><code>weditation.love/i/your-names/heng-vibol</code></div><em><span data-en="Copy" data-km="ចម្លង">Copy</span></em></li><li style="--d:3"><span class="mk-av">K</span><div><b>Kim Sokha</b><code>weditation.love/i/your-names/kim-sokha</code></div><em><span data-en="Copy" data-km="ចម្លង">Copy</span></em></li></ul>
+<div class="mk-chat"><span class="mk-bubble"><span data-en="Dear Sok Dara, you&#39;re invited 💌" data-km="ជូនចំពោះ សុខ ដារា សូមគោរពអញ្ជើញ 💌">Dear Sok Dara, you&#39;re invited 💌</span><br><u>weditation.love/i/…/sok-dara</u></span></div>
+</div></div>
+        </article>
+        <article class="tour-slide" role="tabpanel" data-i="3">
+          <div class="tour-copy">
+            <span class="tour-num">04</span>
+            <h3 data-en="Online RSVP" data-km="បញ្ជាក់ការចូលរួមតាមអនឡាញ">Online RSVP</h3>
+            <p data-en="Guests confirm in one tap and tell you how many are coming — no more calling around to count heads." data-km="ភ្ញៀវបញ្ជាក់តែមួយចុច និងប្រាប់ចំនួនអ្នកមក — លែងតេសួរម្នាក់ៗដើម្បីរាប់ភ្ញៀវ។">Guests confirm in one tap and tell you how many are coming — no more calling around to count heads.</p>
+            <ul class="tour-points"><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Yes / no and guest count" data-km="មក/មិនមក និងចំនួនភ្ញៀវ">Yes / no and guest count</span></li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Replies arrive instantly" data-km="ទទួលការឆ្លើយតបភ្លាមៗ">Replies arrive instantly</span></li></ul>
+          </div>
+          <div class="tour-visual"><div class="mk-phone"><div class="mk-screen mk-rsvp">
+  <p class="mk-kick"><span data-en="Dear Sok Dara" data-km="ជូនចំពោះ សុខ ដារា">Dear Sok Dara</span></p>
+  <h4><span data-en="Will you join us?" data-km="តើអ្នកនឹងចូលរួមទេ?">Will you join us?</span></h4>
+  <div class="mk-choice"><span class="on"><span data-en="Yes, I&#39;ll be there" data-km="បាទ/ចាស ខ្ញុំនឹងមក">Yes, I&#39;ll be there</span></span><span><span data-en="Sorry, can&#39;t make it" data-km="សូមអភ័យទោស មិនអាចមកបាន">Sorry, can&#39;t make it</span></span></div>
+  <p class="mk-lab"><span data-en="How many guests?" data-km="ចំនួនភ្ញៀវ">How many guests?</span></p>
+  <div class="mk-stepper"><span>−</span><b>2</b><span>+</span></div>
+  <div class="mk-btn"><span data-en="Send reply" data-km="ផ្ញើការឆ្លើយតប">Send reply</span></div>
+  <div class="mk-toast"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> <span data-en="Thank you! See you there" data-km="អរគុណ! ជួបគ្នានៅថ្ងៃនោះ">Thank you! See you there</span></div>
+</div></div></div>
+        </article>
+        <article class="tour-slide" role="tabpanel" data-i="4">
+          <div class="tour-copy">
+            <span class="tour-num">05</span>
+            <h3 data-en="Real-time alerts on Telegram" data-km="ការជូនដំណឹងភ្លាមៗតាម Telegram">Real-time alerts on Telegram</h3>
+            <p data-en="The moment a guest replies or leaves a wish, our Telegram bot messages you — no need to keep checking." data-km="ពេលភ្ញៀវឆ្លើយតប ឬសរសេរពាក្យជូនពរ Telegram bot របស់យើងនឹងផ្ញើសារមកអ្នកភ្លាមៗ — មិនចាំបាច់ចូលពិនិត្យរហូតទេ។">The moment a guest replies or leaves a wish, our Telegram bot messages you — no need to keep checking.</p>
+            <ul class="tour-points"><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Every RSVP and wish, instantly" data-km="រាល់ការឆ្លើយតប និងពាក្យជូនពរ ភ្លាមៗ">Every RSVP and wish, instantly</span></li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Turn it on or off anytime" data-km="បើក ឬបិទបានគ្រប់ពេល">Turn it on or off anytime</span></li></ul>
+          </div>
+          <div class="tour-visual"><div class="mk-phone"><div class="mk-screen mk-tg">
+  <div class="tg-head"><span class="tg-av">W</span><div><b>Weditation</b><small>bot</small></div></div>
+  <div class="tg-body"><div class="tg-msg" style="--d:0"><p>💌 <b><span data-en="New RSVP" data-km="ការឆ្លើយតបថ្មី">New RSVP</span></b><br>Sok Dara — ✅ <span data-en="attending" data-km="នឹងមកចូលរួម">attending</span><br>👥 2 <span data-en="guests" data-km="នាក់">guests</span></p><time>12:04</time></div><div class="tg-msg" style="--d:1"><p>💬 <b><span data-en="New wish" data-km="ពាក្យជូនពរថ្មី">New wish</span></b><br>Chan Sreypov: “<span data-en="Congratulations to you both! 🎉" data-km="សូមអបអរសាទរអ្នកទាំងពីរ! 🎉">Congratulations to you both! 🎉</span>”</p><time>12:09</time></div><div class="tg-msg" style="--d:2"><p>💌 <b><span data-en="New RSVP" data-km="ការឆ្លើយតបថ្មី">New RSVP</span></b><br>Heng Vibol — ✅ <span data-en="attending" data-km="នឹងមកចូលរួម">attending</span><br>👥 4 <span data-en="guests" data-km="នាក់">guests</span></p><time>12:15</time></div></div>
+</div></div></div>
+        </article>
+        <article class="tour-slide" role="tabpanel" data-i="5">
+          <div class="tour-copy">
+            <span class="tour-num">06</span>
+            <h3 data-en="Your wedding dashboard" data-km="ផ្ទាំងគ្រប់គ្រងមង្គលការរបស់អ្នក">Your wedding dashboard</h3>
+            <p data-en="See who&#39;s coming, guest counts, invitation views and every wish in one place — and export it all to a spreadsheet." data-km="មើលអ្នកដែលនឹងមក ចំនួនភ្ញៀវ ចំនួនអ្នកមើលធៀប និងពាក្យជូនពរទាំងអស់ នៅកន្លែងតែមួយ — ហើយទាញយកជាតារាង។">See who&#39;s coming, guest counts, invitation views and every wish in one place — and export it all to a spreadsheet.</p>
+            <ul class="tour-points"><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Live attendance count" data-km="ចំនួនអ្នកចូលរួមភ្លាមៗ">Live attendance count</span></li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Export to CSV" data-km="ទាញយកជា CSV">Export to CSV</span></li></ul>
+          </div>
+          <div class="tour-visual"><div class="mk-window"><div class="mk-chrome"><i></i><i></i><i></i><span><span data-en="Dashboard" data-km="ផ្ទាំងគ្រប់គ្រង">Dashboard</span></span></div>
+<div class="mk-dash">
+  <div class="mk-tiles">
+    <div><b>86</b><span data-en="Attending" data-km="នឹងមក">Attending</span></div><div><b>12</b><span data-en="Declined" data-km="មិនមក">Declined</span></div>
+    <div><b>1,204</b><span data-en="Views" data-km="អ្នកមើល">Views</span></div><div><b>64</b><span data-en="Wishes" data-km="ពាក្យជូនពរ">Wishes</span></div>
+  </div>
+  <div class="mk-chart"><i style="--h:30%;--d:0"></i><i style="--h:45%;--d:1"></i><i style="--h:38%;--d:2"></i><i style="--h:62%;--d:3"></i><i style="--h:80%;--d:4"></i><i style="--h:58%;--d:5"></i><i style="--h:92%;--d:6"></i></div>
+  <div class="mk-row"><span><span data-en="Latest replies" data-km="ការឆ្លើយតបចុងក្រោយ">Latest replies</span></span><em>⬇ <span data-en="Export CSV" data-km="ទាញយក CSV">Export CSV</span></em></div>
+  <ul class="mk-replies"><li><b>Sok Dara</b><span class="y">✓ 2</span></li><li><b>Chan Sreypov</b><span class="y">✓ 1</span></li><li><b>Kim Sokha</b><span class="n">✕</span></li></ul>
+</div></div></div>
+        </article>
+        <article class="tour-slide" role="tabpanel" data-i="6">
+          <div class="tour-copy">
+            <span class="tour-num">07</span>
+            <h3 data-en="Guest wishes" data-km="ពាក្យជូនពរពីភ្ញៀវ">Guest wishes</h3>
+            <p data-en="Friends and family leave blessings right on your invitation — a keepsake you can read again and again." data-km="មិត្តភក្តិ និងក្រុមគ្រួសារសរសេរពាក្យជូនពរលើធៀបរបស់អ្នក — ជាអនុស្សាវរីយ៍ដែលអ្នកអាចអានម្តងហើយម្តងទៀត។">Friends and family leave blessings right on your invitation — a keepsake you can read again and again.</p>
+            <ul class="tour-points"><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Shown on your invitation" data-km="បង្ហាញនៅលើធៀបរបស់អ្នក">Shown on your invitation</span></li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Saved in your dashboard" data-km="រក្សាទុកក្នុងផ្ទាំងគ្រប់គ្រង">Saved in your dashboard</span></li></ul>
+          </div>
+          <div class="tour-visual"><div class="mk-phone"><div class="mk-screen mk-wishes">
+  <h4><span data-en="Wishes &amp; blessings" data-km="ពាក្យជូនពរ">Wishes &amp; blessings</span></h4>
+  <ul><li style="--d:0"><b>Sok Dara</b><span data-en="Wishing you a lifetime of love and happiness! 💕" data-km="សូមជូនពរឱ្យមានសេចក្តីស្រឡាញ់ និងសុភមង្គលរហូត! 💕">Wishing you a lifetime of love and happiness! 💕</span></li><li style="--d:1"><b>Chan Sreypov</b><span data-en="So happy for you both. Congratulations! 🎉" data-km="រីករាយណាស់សម្រាប់អ្នកទាំងពីរ។ សូមអបអរសាទរ! 🎉">So happy for you both. Congratulations! 🎉</span></li><li style="--d:2"><b>Heng Vibol</b><span data-en="May your home be filled with joy. 🙏" data-km="សូមឱ្យគ្រួសារពោរពេញដោយក្តីរីករាយ។ 🙏">May your home be filled with joy. 🙏</span></li></ul>
+  <div class="mk-compose"><span data-en="Write your wish…" data-km="សរសេរពាក្យជូនពររបស់អ្នក…">Write your wish…</span></div>
+</div></div></div>
+        </article>
+        </div>
+        <div class="tour-arrows">
+          <button class="tour-arrow" type="button" data-step="-1" aria-label="Previous">‹</button>
+          <button class="tour-arrow" type="button" data-step="1" aria-label="Next">›</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="past" class="past-section" hidden>
+      <p class="eyebrow" data-en="Real weddings" data-km="មង្គលការពិត">Real weddings</p>
+      <h2 class="section-title" data-en="Past invitations" data-km="ធៀបដែលយើងបានធ្វើ">Past invitations</h2>
+      <p class="tour-lead" data-en="A few invitations we&#39;ve made for real couples. Tap one to open it." data-km="ធៀបមួយចំនួនដែលយើងបានធ្វើជូនគូស្វាមីភរិយាពិតៗ។ ចុចដើម្បីបើកមើល។">A few invitations we&#39;ve made for real couples. Tap one to open it.</p>
+      <div class="past-grid" id="pastGrid"></div>
+    </section>
+
+    <section id="features" class="features-section" hidden>
       <h2 class="section-title" data-en="Features" data-km="លក្ខណៈពិសេស">Features</h2>
+      <p class="features-lead" data-en="More than a pretty page — everything you need from the first invite to the last RSVP." data-km="មិនត្រឹមតែស្អាតប៉ុណ្ណោះទេ — មានគ្រប់យ៉ាងដែលអ្នកត្រូវការ ចាប់ពីការអញ្ជើញដំបូង ដល់ការឆ្លើយតបចុងក្រោយ។">More than a pretty page — everything you need from the first invite to the last RSVP.</p>
       <div class="features-grid">
         <div class="feature">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" stroke="currentColor" stroke-width="1.6"/></svg></div>
-          <h3 data-en="Bilingual by default" data-km="ភាសាពីរជាមុន">Bilingual by default</h3>
-          <p data-en="Every template supports English and Khmer text with a one-tap language toggle." data-km="រាល់គំរូទាំងអស់គាំទ្រអក្សរអង់គ្លេស និងខ្មែរ ជាមួយប៊ូតុងប្តូរភាសាតែមួយចុច។">Every template supports English and Khmer text with a one-tap language toggle.</p>
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2M9 11l2 2 4-4"/></svg></div>
+          <h3 data-en="Edit on the go" data-km="កែប្រែបានគ្រប់ទីកន្លែង">Edit on the go</h3>
+          <p data-en="Change names, dates, photos, venue or music from your phone anytime — guests see the update instantly." data-km="ប្តូរឈ្មោះ កាលបរិច្ឆេទ រូបថត ទីតាំង ឬតន្ត្រី ពីទូរស័ព្ទរបស់អ្នកបានគ្រប់ពេល — ភ្ញៀវឃើញការកែប្រែភ្លាមៗ។">Change names, dates, photos, venue or music from your phone anytime — guests see the update instantly.</p>
         </div>
         <div class="feature">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg></div>
-          <h3 data-en="Live preview before you buy" data-km="មើលសាកល្បងផ្ទាល់មុនទិញ">Live preview before you buy</h3>
-          <p data-en="Click Preview on any template to see the real, working invitation first." data-km="ចុច &quot;មើលសាកល្បង&quot; នៅលើគំរូណាមួយ ដើម្បីមើលប័ណ្ណអញ្ជើញពិតប្រាកដជាមុនសិន។">Click Preview on any template to see the real, working invitation first.</p>
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8.5 15l2.5 2.5 4.5-5"/></svg></div>
+          <h3 data-en="Online RSVP" data-km="បញ្ជាក់ការចូលរួមតាមអនឡាញ">Online RSVP</h3>
+          <p data-en="Guests reply in one tap with how many people are coming. No more chasing replies by phone." data-km="ភ្ញៀវឆ្លើយតបតែមួយចុច ព្រមទាំងចំនួនអ្នកមកចូលរួម។ លែងតេសួរម្នាក់ៗទៀតហើយ។">Guests reply in one tap with how many people are coming. No more chasing replies by phone.</p>
         </div>
         <div class="feature">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
-          <h3 data-en="Fast checkout" data-km="ការទូទាត់លឿន">Fast checkout</h3>
-          <p data-en="Secure payment via Stripe — no account needed, just pick a template and pay." data-km="ការទូទាត់សុវត្ថិភាពតាមរយៈ Stripe — មិនចាំបាច់មានគណនី គ្រាន់តែជ្រើសរើសគំរូ ហើយបង់ប្រាក់។">Secure payment via Stripe — no account needed, just pick a template and pay.</p>
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5L12 12l2.5 2.5"/></svg></div>
+          <h3 data-en="Upload your guest list" data-km="បញ្ចូលបញ្ជីភ្ញៀវ">Upload your guest list</h3>
+          <p data-en="Upload an Excel or CSV list and every guest gets their own invitation link with their name on it." data-km="បញ្ចូលបញ្ជីជា Excel ឬ CSV ហើយភ្ញៀវម្នាក់ៗទទួលបានតំណភ្ជាប់ផ្ទាល់ខ្លួន ដែលមានឈ្មោះរបស់ពួកគេ។">Upload an Excel or CSV list and every guest gets their own invitation link with their name on it.</p>
         </div>
         <div class="feature">
-          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="7" y="2" width="10" height="20" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M11 18h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
-          <h3 data-en="Mobile-friendly" data-km="ងាយស្រួលប្រើលើទូរស័ព្ទ">Mobile-friendly</h3>
-          <p data-en="Every design is responsive, so guests can RSVP from their phones." data-km="រចនាបថទាំងអស់ឆ្លើយតបបានល្អ ដូច្នេះភ្ញៀវអាចបញ្ជាក់ការចូលរួមតាមទូរស័ព្ទ។">Every design is responsive, so guests can RSVP from their phones.</p>
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+          <h3 data-en="Management dashboard" data-km="ផ្ទាំងគ្រប់គ្រង">Management dashboard</h3>
+          <p data-en="See who's coming, guest counts, who opened their invitation and every wish — and export it all." data-km="មើលអ្នកដែលនឹងមក ចំនួនភ្ញៀវ អ្នកដែលបានបើកធៀប និងពាក្យជូនពរទាំងអស់ — ហើយទាញយកជាឯកសារបាន។">See who's coming, guest counts, who opened their invitation and every wish — and export it all.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg></div>
+          <h3 data-en="Personal for every guest" data-km="ផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវម្នាក់ៗ">Personal for every guest</h3>
+          <p data-en="Each guest opens a curtain greeting them by name, like a printed card addressed just to them." data-km="ភ្ញៀវម្នាក់ៗបើកវាំងននដែលស្វាគមន៍ដោយឈ្មោះរបស់ពួកគេ ដូចសំបុត្រអញ្ជើញដែលសរសេរជូនផ្ទាល់។">Each guest opens a curtain greeting them by name, like a printed card addressed just to them.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M12 13.5s-3-1.8-3-3.7A1.6 1.6 0 0112 9a1.6 1.6 0 013 .8c0 1.9-3 3.7-3 3.7z"/></svg></div>
+          <h3 data-en="Wishes, music &amp; gifts" data-km="ពាក្យជូនពរ តន្ត្រី និងចងដៃ">Wishes, music &amp; gifts</h3>
+          <p data-en="A guestbook for blessings, your own background song, and a KHQR code for digital gifts." data-km="សៀវភៅពាក្យជូនពរ បទចម្រៀងផ្ទាល់ខ្លួន និង KHQR សម្រាប់ចងដៃតាមអនឡាញ។">A guestbook for blessings, your own background song, and a KHQR code for digital gifts.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></div>
+          <h3 data-en="Khmer &amp; English" data-km="ខ្មែរ និងអង់គ្លេស">Khmer &amp; English</h3>
+          <p data-en="Every template is bilingual, with a one-tap language switch for your guests." data-km="គំរូទាំងអស់មានពីរភាសា ជាមួយប៊ូតុងប្តូរភាសាតែមួយចុចសម្រាប់ភ្ញៀវ។">Every template is bilingual, with a one-tap language switch for your guests.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <h3 data-en="Try before you buy" data-km="សាកមើលមុនទិញ">Try before you buy</h3>
+          <p data-en="Every preview is the real, working invitation — scroll and tap it on your phone first." data-km="ការមើលសាកល្បងនីមួយៗ គឺជាធៀបពិតដែលដំណើរការបាន — អូស និងចុចសាកលើទូរស័ព្ទរបស់អ្នកជាមុន។">Every preview is the real, working invitation — scroll and tap it on your phone first.</p>
         </div>
       </div>
     </section>
@@ -93,6 +260,64 @@
          couples' reviews as they come in. Layout: dark band, 3-column grid.
          Hidden until there are real reviews: remove `hidden` here and on the
          two "Reviews" nav links (below and in site-header.js) to show it. -->
+    <section id="pricing" class="pricing-section">
+      <h2 class="section-title" data-en="Pricing" data-km="តម្លៃ">Pricing</h2>
+      <p class="pricing-lead" data-en="Pick the plan that fits your day — from a ready-made template to a design made just for you." data-km="ជ្រើសរើសកញ្ចប់ដែលសមនឹងថ្ងៃពិសេសរបស់អ្នក — ពីគំរូដែលមានស្រាប់ ដល់ការរចនាផ្ទាល់ខ្លួនសម្រាប់អ្នក។">Pick the plan that fits your day — from a ready-made template to a design made just for you.</p>
+      <div class="plans">
+        <article class="plan">
+          <h3 class="plan-name" data-en="Essential Package" data-km="កញ្ចប់មូលដ្ឋាន">Essential Package</h3>
+          <p class="plan-tag" data-en="Simple, elegant and everything needed for a digital invitation." data-km="សាមញ្ញ ប្រណីត និងមានគ្រប់យ៉ាងដែលត្រូវការសម្រាប់ធៀបឌីជីថល។">Simple, elegant and everything needed for a digital invitation.</p>
+          <p class="plan-price"><span class="plan-amount" data-plan-price="essential">$29.99</span> <span class="plan-per" data-en="one-time" data-km="បង់តែម្តង">one-time</span></p>
+          <ul class="plan-list">
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Access to available invitation templates" data-km="ប្រើប្រាស់គំរូធៀបដែលមាន">Access to available invitation templates</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Couple&#39;s names and wedding details" data-km="ឈ្មោះកូនកម្លោះ កូនក្រមុំ និងព័ត៌មានមង្គលការ">Couple&#39;s names and wedding details</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Wedding date and countdown" data-km="កាលបរិច្ឆេទមង្គលការ និងការរាប់ថយក្រោយ">Wedding date and countdown</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Venue address with Google Maps" data-km="អាសយដ្ឋានទីតាំងជាមួយ Google Maps">Venue address with Google Maps</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Wedding ceremony details" data-km="ព័ត៌មានលម្អិតនៃពិធីមង្គលការ">Wedding ceremony details</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Dress code information" data-km="ព័ត៌មានអំពីសម្លៀកបំពាក់">Dress code information</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Mobile-friendly website" data-km="គេហទំព័រងាយស្រួលប្រើលើទូរស័ព្ទ">Mobile-friendly website</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Shareable invitation link with limited guests (max 20)" data-km="តំណធៀបសម្រាប់ចែករំលែក ភ្ញៀវមានកំណត់ (អតិបរមា 20 នាក់)">Shareable invitation link with limited guests (max 20)</span></li>
+          </ul>
+          <a class="plan-cta" href="https://t.me/sovathapann" target="_blank" rel="noopener" data-en="Choose Essential" data-km="ជ្រើសរើសកញ្ចប់មូលដ្ឋាន">Choose Essential</a>
+        </article>
+        <article class="plan plan-premium">
+          <span class="plan-badge" data-en="Popular choice" data-km="ជម្រើសពេញនិយម">Popular choice</span>
+          <h3 class="plan-name" data-en="Premium Package" data-km="កញ្ចប់ពិសេស">Premium Package</h3>
+          <p class="plan-tag" data-en="A more interactive experience for couples and their guests." data-km="បទពិសោធន៍អន្តរកម្មកាន់តែច្រើន សម្រាប់គូស្វាមីភរិយា និងភ្ញៀវ។">A more interactive experience for couples and their guests.</p>
+          <p class="plan-price"><span class="plan-amount" data-plan-price="premium">$49.99</span> <span class="plan-per" data-en="one-time" data-km="បង់តែម្តង">one-time</span></p>
+          <ul class="plan-list">
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Access to all available invitation templates" data-km="ប្រើប្រាស់គំរូធៀបទាំងអស់ដែលមាន">Access to all available invitation templates</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Couple&#39;s names and wedding details" data-km="ឈ្មោះកូនកម្លោះ កូនក្រមុំ និងព័ត៌មានមង្គលការ">Couple&#39;s names and wedding details</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Wedding date and countdown" data-km="កាលបរិច្ឆេទមង្គលការ និងការរាប់ថយក្រោយ">Wedding date and countdown</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Venue address with Google Maps" data-km="អាសយដ្ឋានទីតាំងជាមួយ Google Maps">Venue address with Google Maps</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Wedding ceremony details" data-km="ព័ត៌មានលម្អិតនៃពិធីមង្គលការ">Wedding ceremony details</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Dress code information" data-km="ព័ត៌មានអំពីសម្លៀកបំពាក់">Dress code information</span></li>
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Mobile-friendly website" data-km="គេហទំព័រងាយស្រួលប្រើលើទូរស័ព្ទ">Mobile-friendly website</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Shareable invitation link with unlimited guests" data-km="តំណធៀបសម្រាប់ចែករំលែក ភ្ញៀវមិនកំណត់ចំនួន">Shareable invitation link with unlimited guests</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Background music" data-km="តន្ត្រីផ្ទៃខាងក្រោយ">Background music</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Guest wishes &amp; congratulation messages" data-km="ពាក្យជូនពរ និងសារអបអរសាទរពីភ្ញៀវ">Guest wishes &amp; congratulation messages</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Attendance confirmation" data-km="ការបញ្ជាក់ការចូលរួម">Attendance confirmation</span></li>
+          </ul>
+          <a class="plan-cta" href="https://t.me/sovathapann" target="_blank" rel="noopener" data-en="Choose Premium" data-km="ជ្រើសរើសកញ្ចប់ពិសេស">Choose Premium</a>
+        </article>
+        <article class="plan plan-super">
+          <span class="plan-badge" data-en="Done for you" data-km="យើងធ្វើជូនទាំងអស់">Done for you</span>
+          <h3 class="plan-name" data-en="Super Premium Package" data-km="កញ្ចប់ពិសេសបំផុត">Super Premium Package</h3>
+          <p class="plan-tag" data-en="Your own one-of-a-kind invitation, designed and set up by our team." data-km="ធៀបតែមួយគត់សម្រាប់អ្នក រចនា និងរៀបចំដោយក្រុមការងាររបស់យើង។">Your own one-of-a-kind invitation, designed and set up by our team.</p>
+          <p class="plan-price"><span class="plan-amount" data-plan-price="super">$89.99</span> <span class="plan-per" data-en="one-time" data-km="បង់តែម្តង">one-time</span></p>
+          <ul class="plan-list">
+            <li><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Everything in Premium" data-km="គ្រប់យ៉ាងក្នុងកញ្ចប់ពិសេស">Everything in Premium</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="A custom theme designed just for you" data-km="រចនាគំរូធៀបផ្ទាល់ខ្លួនសម្រាប់អ្នក">A custom theme designed just for you</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="Send us your inspiration or a sample — we create it" data-km="ផ្ញើគំនិត ឬគំរូដែលអ្នកចូលចិត្ត — យើងរចនាជូន">Send us your inspiration or a sample — we create it</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="We fill in all your wedding details for you" data-km="យើងបំពេញព័ត៌មានមង្គលការទាំងអស់ជូនអ្នក">We fill in all your wedding details for you</span></li>
+            <li class="plus"><svg class="pl-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-en="No forms to fill — just send us your information" data-km="មិនចាំបាច់បំពេញទម្រង់ — គ្រាន់តែផ្ញើព័ត៌មានមកយើង">No forms to fill — just send us your information</span></li>
+          </ul>
+          <a class="plan-cta" href="https://t.me/sovathapann" target="_blank" rel="noopener" data-en="Contact us to start" data-km="ទាក់ទងមកយើងដើម្បីចាប់ផ្តើម">Contact us to start</a>
+        </article>
+      </div>
+      <p class="pricing-note" data-en="Pay by KHQR. Questions? Message us on Telegram." data-km="បង់ប្រាក់តាម KHQR។ មានសំណួរ? ផ្ញើសារមកយើងតាម Telegram។">Pay by KHQR. Questions? Message us on Telegram.</p>
+    </section>
+
     <section id="reviews" class="reviews-section" hidden>
       <p class="reviews-eyebrow" data-en="Happy Couples" data-km="គូស្វាមីភរិយាដែលរីករាយ">Happy Couples</p>
       <h2 class="reviews-title" data-en="Weddings That Started Here" data-km="អាពាហ៍ពិពាហ៍ដែលចាប់ផ្តើមពីទីនេះ">Weddings That Started Here</h2>
@@ -215,7 +440,7 @@
             </tr>
             <tr>
               <td data-en="Cost" data-km="តម្លៃ">Cost</td>
-              <td class="us"><span class="part" data-en="$49 once" data-km="$49 តែម្តង">$49 once</span></td>
+              <td class="us"><span class="part" data-en="From $29.99 once" data-km="ចាប់ពី $29.99 តែម្តង">From $29.99 once</span></td>
               <td><span class="part">$30–$50</span></td>
               <td><span class="part">$200+</span></td>
               <td><span class="part" data-en="Hours of work" data-km="ម៉ោងធ្វើការច្រើន">Hours of work</span></td>
@@ -249,10 +474,46 @@
     </section>
 
     <footer class="store-footer">
-      <p><a href="#purpose" data-en="Our Purpose" data-km="គោលបំណងរបស់យើង">Our Purpose</a></p>
-      <p><span data-en="Questions? Email" data-km="មានសំណួរ? អ៊ីមែល">Questions? Email</span> <a href="mailto:sovathapann@gmail.com">sovathapann@gmail.com</a></p>
-      <p><a href="/my.html" data-en="My invitation (customer sign in)" data-km="ប័ណ្ណរបស់ខ្ញុំ (ចូលប្រើសម្រាប់អតិថិជន)">My invitation (customer sign in)</a></p>
-      <p><a href="/LICENSE.md" data-en="Template License Terms" data-km="លក្ខខណ្ឌអាជ្ញាប័ណ្ណគំរូ">Template License Terms</a></p>
+      <div class="ft-grid">
+        <div class="ft-col">
+          <h3 class="ft-title" data-en="Invitation Types" data-km="ប្រភេទធៀប">Invitation Types</h3>
+          <ul class="ft-list">
+            <li><a href="#templates" data-filter="all"><svg class="ft-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 000-7.8z"/></svg><span data-en="Wedding" data-km="អាពាហ៍ពិពាហ៍">Wedding</span></a></li>
+            <li><a href="#templates" data-filter="khmer-classic"><svg class="ft-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2 4h-4zM6 10l6-4 6 4M5 10h14v2H5zM6 12v8M18 12v8M10 20v-4h4v4M3 20h18"/></svg><span data-en="Khmer Classic" data-km="ខ្មែរបុរាណ">Khmer Classic</span></a></li>
+            <li><a href="#templates" data-filter="floral"><svg class="ft-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 6 10 4 12 2c2 2 0 4 0 7.5M14.5 12c3.5 0 5.5-2 7.5 0-2 2-4 0-7.5 0M12 14.5c0 3.5 2 5.5 0 7.5-2-2 0-4 0-7.5M9.5 12C6 12 4 14 2 12c2-2 4 0 7.5 0"/></svg><span data-en="Floral &amp; romantic" data-km="ផ្កា និងមនោសញ្ចេតនា">Floral &amp; romantic</span></a></li>
+            <li><a href="#templates" data-filter="garden"><svg class="ft-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c0-9 6-15 16-16-1 10-7 16-16 16zM4 20l8-8"/></svg><span data-en="Garden" data-km="សួនច្បារ">Garden</span></a></li>
+            <li><a href="#templates" data-filter="animated"><svg class="ft-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg><span data-en="Animated" data-km="មានចលនា">Animated</span></a></li>
+          </ul>
+        </div>
+        <div class="ft-col">
+          <h3 class="ft-title" data-en="Quick Links" data-km="តំណរហ័ស">Quick Links</h3>
+          <ul class="ft-list">
+            <li><a href="#home" data-en="Home" data-km="ទំព័រដើម">Home</a></li>
+            <li><a href="#templates" data-en="Templates" data-km="គំរូ">Templates</a></li>
+            <li hidden><a href="#features" data-en="Features" data-km="លក្ខណៈពិសេស">Features</a></li>
+            <li><a href="#pricing" data-en="Pricing" data-km="តម្លៃ">Pricing</a></li>
+            <li><a href="#offer" data-en="What We Offer" data-km="អ្វីដែលយើងផ្តល់ជូន">What We Offer</a></li>
+            <li><a href="#purpose" data-en="Our Purpose" data-km="គោលបំណងរបស់យើង">Our Purpose</a></li>
+            <li><a href="/my.html" data-en="My Invitation" data-km="ប័ណ្ណរបស់ខ្ញុំ">My Invitation</a></li>
+            <li><a href="/LICENSE.md" data-en="Template License Terms" data-km="លក្ខខណ្ឌអាជ្ញាប័ណ្ណគំរូ">Template License Terms</a></li>
+          </ul>
+        </div>
+        <div class="ft-col">
+          <h3 class="ft-title" data-en="Contact Us" data-km="ទាក់ទងមកយើង">Contact Us</h3>
+          <ul class="ft-list">
+            <li><a href="https://t.me/sovathapann" target="_blank" rel="noopener"><svg class="ft-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 4.5L2.5 11.8l6 2.2 2.3 6.5 3.4-4.2 5 3.7z"/><path d="M8.5 14l9-6.5"/></svg><span>Telegram: @sovathapann</span></a></li>
+            <li><a href="mailto:sovathapann@gmail.com"><svg class="ft-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>sovathapann@gmail.com</span></a></li>
+          </ul>
+          <p class="ft-follow" data-en="Follow us" data-km="តាមដានយើង">Follow us</p>
+          <div class="ft-social">
+            <a class="ft-soc" data-social="facebook" href="#" target="_blank" rel="noopener" aria-label="Facebook" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z"/></svg></a>
+            <a class="ft-soc" data-social="tiktok" href="#" target="_blank" rel="noopener" aria-label="TikTok" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v2.6c-1.4.1-2.6-.3-3.9-1.1v5.3c0 6.6-7.2 8.7-10.1 3.9-1.9-3.1-.7-8.5 5.5-8.7v2.8c-.5.1-1 .2-1.4.4-1.4.5-2.2 1.4-2 3 .4 3 6 3.9 5.5-2V3h2.5z"/></svg></a>
+            <a class="ft-soc" data-social="instagram" href="#" target="_blank" rel="noopener" aria-label="Instagram" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg></a>
+            <a class="ft-soc" href="https://t.me/sovathapann" target="_blank" rel="noopener" aria-label="Telegram"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.4 4.3 2.9 11.5c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.8-1.4-1.5zM9.6 14.2l8.6-5.4c.4-.3.8-.1.5.2l-7.3 6.6-.3 3.1-1.5-4.5z"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <p class="ft-bottom">© <span id="ftYear">2026</span> Weditation · <span data-en="Made with love in Cambodia" data-km="បង្កើតដោយក្តីស្រឡាញ់នៅកម្ពុជា">Made with love in Cambodia</span></p>
     </footer>
 
   </div>

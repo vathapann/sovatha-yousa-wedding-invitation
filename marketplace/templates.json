@@ -8,7 +8,7 @@
     "previewUrl": "/templates/angkor-royal/",
     "stripePriceId": "price_REPLACE_ME_ANGKOR",
     "accent": "#c9a227",
-    "tags": ["khmer", "royal", "photo", "traditional"],
+    "tags": ["khmer-classic", "khmer", "royal", "photo", "traditional"],
     "slots": { "portraits": true }
   },
   {
@@ -48,7 +48,7 @@
     "previewUrl": "/templates/rose-colonnade/",
     "stripePriceId": "price_REPLACE_ME_COLONNADE",
     "accent": "#b86b74",
-    "tags": ["khmer", "floral", "romantic", "illustrated", "animated", "pink"],
+    "tags": ["khmer-classic", "khmer", "floral", "romantic", "illustrated", "animated", "pink"],
     "slots": { "heroPhoto": false,
       "coverArt": true,
       "preWedding": true,
@@ -183,7 +183,7 @@
     "previewUrl": "/templates/royal-khmer/",
     "stripePriceId": "price_REPLACE_ME_ROYAL",
     "accent": "#6e1f2e",
-    "tags": ["khmer", "traditional", "royal"]
+    "tags": ["khmer-classic", "khmer", "traditional", "royal"]
   },
   {
     "id": "champa-blossom",
@@ -194,7 +194,7 @@
     "previewUrl": "/templates/champa-blossom/",
     "stripePriceId": "price_REPLACE_ME_CHAMPA",
     "accent": "#eeaebc",
-    "tags": ["khmer", "floral", "elegant"],
+    "tags": ["khmer-classic", "khmer", "floral", "elegant"],
     "slots": { "heroPhoto": false }
   }
 ]

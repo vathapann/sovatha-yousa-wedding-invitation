@@ -1,3 +1,11 @@
+/* Social pages: paste each page's full URL here. Icons with an empty URL
+   stay hidden, so nothing broken shows before the page exists. */
+const SOCIAL = {
+  facebook: "https://www.facebook.com/profile.php?id=61597015568480",
+  tiktok: "https://www.tiktok.com/@weditation.love",
+  instagram: "",  // e.g. "https://www.instagram.com/weditation"
+};
+
 const UI_TEXT = {
   preview: { en: "Preview", km: "មើលសាកល្បង" },
   contact: { en: "Contact us", km: "ទាក់ទងមកយើង" },
@@ -19,6 +27,8 @@ let currentLang = localStorage.getItem("lang") || "en";
 let allTemplates = [];
 let activeTag = "all";
 let searchTerm = "";
+const PAGE_SIZE = 6;
+let currentPage = 1;
 
 function t(key) {
   return UI_TEXT[key][currentLang];
@@ -44,26 +54,30 @@ function renderCatalog() {
       ? `${visible.length} នៃ ${allTemplates.length}`
       : `${visible.length} of ${allTemplates.length}`;
 
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  currentPage = Math.min(Math.max(1, currentPage), pages);
+  renderPager(pages);
+
   if (visible.length === 0) {
     catalog.innerHTML = `<p class="no-results">${t("noResults")}</p>`;
     return;
   }
 
   catalog.innerHTML = "";
-  visible.forEach((tpl) => {
+  // Only this page's cards; the preview popup still steps through every
+  // matching template, so Next can go past the end of the page.
+  visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).forEach((tpl) => {
     const card = document.createElement("article");
     card.className = "card";
     card.style.setProperty("--tpl", tpl.accent || "#b98b98");
-    const tags = (tpl.tags || []).slice(0, 3).map((tag) => `<span class="tag">${esc(tag)}</span>`).join("");
+    // "khmer-classic" is a filter category only; the card already shows "khmer".
+    const tags = (tpl.tags || []).filter((tag) => tag !== "khmer-classic").slice(0, 3).map((tag) => `<span class="tag">${esc(tag)}</span>`).join("");
     card.innerHTML = `
       <button class="card-stage" type="button" aria-label="${t("preview")}: ${esc(tpl.name)}">
         <span class="phone"><span class="phone-screen" data-src="${esc(tpl.previewUrl)}"></span></span>
       </button>
       <div class="card-body">
-        <div class="card-title-row">
-          <h2>${esc(tpl.name)}</h2>
-          <span class="price">${esc(tpl.price)}</span>
-        </div>
+        <h2>${esc(tpl.name)}</h2>
         <div class="tags">${tags}</div>
         <div class="card-actions">
           <button class="preview-btn" type="button">${t("preview")}</button>
@@ -77,6 +91,28 @@ function renderCatalog() {
     catalog.appendChild(card);
     thumbObserver.observe(card.querySelector(".phone-screen"));
   });
+}
+
+/* ---- Pagination: 6 templates per page ---- */
+function renderPager(pages) {
+  const pager = document.getElementById("pager");
+  if (!pager) return;
+  pager.hidden = pages < 2;
+  if (pages < 2) { pager.innerHTML = ""; return; }
+  const km = currentLang === "km";
+  let html = `<button class="pager-btn pager-step" type="button" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""} aria-label="${km ? "មុន" : "Previous page"}">‹ <span>${km ? "មុន" : "Prev"}</span></button>`;
+  for (let p = 1; p <= pages; p++) {
+    html += `<button class="pager-btn${p === currentPage ? " is-current" : ""}" type="button" data-page="${p}" ${p === currentPage ? 'aria-current="page"' : ""}>${p}</button>`;
+  }
+  html += `<button class="pager-btn pager-step" type="button" data-page="${currentPage + 1}" ${currentPage === pages ? "disabled" : ""} aria-label="${km ? "បន្ទាប់" : "Next page"}"><span>${km ? "បន្ទាប់" : "Next"}</span> ›</button>`;
+  pager.innerHTML = html;
+}
+
+function goToPage(page) {
+  currentPage = page;
+  renderCatalog();
+  const section = document.getElementById("templates");
+  if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView({ behavior: "smooth" });
 }
 
 function esc(s) {
@@ -169,7 +205,7 @@ function showPreview() {
   const desc = currentLang === "km" ? tpl.descriptionKm || tpl.description : tpl.description;
   document.getElementById("pvFrame").src = tpl.previewUrl;
   document.getElementById("pvName").textContent = tpl.name;
-  document.getElementById("pvPrice").textContent = tpl.price;
+  document.getElementById("pvPrice").textContent = planPrices();
   document.getElementById("pvDesc").textContent = desc;
   document.getElementById("pvHint").textContent = t("tapHint");
   document.getElementById("pvCount").textContent = `${previewIndex + 1} / ${previewList.length}`;
@@ -185,6 +221,12 @@ function showPreview() {
     document.documentElement.classList.add("pv-open");
     modal.querySelector(".pv-close").focus();
   }
+}
+
+// The popup's price line comes from the Pricing section, so it stays in step.
+function planPrices() {
+  const price = (plan) => (document.querySelector(`[data-plan-price="${plan}"]`) || {}).textContent || "";
+  return `Essential ${price("essential")} · Premium ${price("premium")} · Super Premium ${price("super")}`;
 }
 
 function openPreview(index, list) {
@@ -206,15 +248,136 @@ function closePreview() {
   document.documentElement.classList.remove("pv-open");
 }
 
+/* ---- "See it in action" feature slideshow ----
+   Tabs + arrows + swipe; plays itself every few seconds while on screen and
+   pauses while the visitor hovers or touches it. */
+function setupTour() {
+  const box = document.getElementById("tourBox");
+  if (!box) return;
+  const tabs = [...box.querySelectorAll(".tour-tab")];
+  const slides = [...box.querySelectorAll(".tour-slide")];
+  const DURATION = 6000;
+  let index = 0;
+  let timer = null;
+  let visible = false;
+  let paused = false;
+
+  function show(i) {
+    index = (i + slides.length) % slides.length;
+    slides.forEach((s, n) => s.classList.toggle("is-active", n === index));
+    tabs.forEach((t, n) => {
+      t.classList.toggle("is-active", n === index);
+      t.setAttribute("aria-selected", String(n === index));
+    });
+    // keep the active tab in view when the tab row scrolls on phones
+    const tab = tabs[index];
+    const row = tab.parentElement;
+    row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
+    restart();
+  }
+
+  function restart() {
+    clearTimeout(timer);
+    // restart the progress bar animation on the active tab
+    box.classList.remove("tour-playing");
+    void box.offsetWidth;
+    if (!visible || paused) return;
+    box.classList.add("tour-playing");
+    box.style.setProperty("--tour-ms", DURATION + "ms");
+    timer = setTimeout(() => show(index + 1), DURATION);
+  }
+
+  tabs.forEach((t, n) => t.addEventListener("click", () => show(n)));
+  box.querySelectorAll("[data-step]").forEach((b) =>
+    b.addEventListener("click", () => show(index + Number(b.dataset.step))));
+
+  box.addEventListener("mouseenter", () => { paused = true; restart(); });
+  box.addEventListener("mouseleave", () => { paused = false; restart(); });
+
+  let startX = null;
+  box.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; paused = true; restart(); }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].clientX - (startX ?? 0);
+    paused = false;
+    if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1)); else restart();
+    startX = null;
+  }, { passive: true });
+
+  new IntersectionObserver((entries) => {
+    visible = entries[0].isIntersecting;
+    restart();
+  }, { threshold: 0.35 }).observe(box);
+}
+
+/* ---- Past invitations ----
+   Listed in /showcase.json. Each entry:
+   { "couple": "A & B", "coupleKm": "…", "date": "2026-11-23", "place": "Pursat",
+     "placeKm": "…", "template": "angkor-royal", "url": "/i/slug",
+     "image": "/assets/past/slug.jpg" (optional — a screenshot instead of the live page) }
+   The section and its menu link stay hidden while the list is empty. */
+let pastItems = [];
+
+async function loadPast() {
+  try {
+    pastItems = await fetch("/showcase.json").then((r) => (r.ok ? r.json() : []));
+  } catch (e) {
+    pastItems = [];
+  }
+  renderPast();
+}
+
+function renderPast() {
+  const section = document.getElementById("past");
+  const grid = document.getElementById("pastGrid");
+  if (!section || !grid) return;
+  const has = Array.isArray(pastItems) && pastItems.length > 0;
+  section.hidden = !has;
+  document.querySelectorAll('[data-nav="past"]').forEach((a) => { a.hidden = !has; });
+  if (!has) return;
+
+  const km = currentLang === "km";
+  grid.innerHTML = "";
+  pastItems.forEach((item) => {
+    const tpl = allTemplates.find((t) => t.id === item.template);
+    const when = item.date
+      ? new Date(item.date + "T12:00:00").toLocaleDateString(km ? "km-KH" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
+      : "";
+    const place = (km && item.placeKm) || item.place || "";
+    const sep = item.url.includes("?") ? "&" : "?";
+    const card = document.createElement("a");
+    card.className = "past-card";
+    card.href = item.url;
+    card.target = "_blank";
+    card.rel = "noopener";
+    card.style.setProperty("--tpl", (tpl && tpl.accent) || "#b98b98");
+    card.innerHTML = `
+      <span class="past-stage">
+        <span class="phone"><span class="phone-screen${item.image ? " loaded" : ""}" ${item.image ? "" : `data-src="${esc(item.url + sep + "showcase=1")}"`}>
+          ${item.image ? `<img src="${esc(item.image)}" alt="" loading="lazy">` : ""}
+        </span></span>
+      </span>
+      <span class="past-body">
+        <strong class="past-names">${esc((km && item.coupleKm) || item.couple)}</strong>
+        <span class="past-meta">${esc([when, place].filter(Boolean).join(" · "))}</span>
+        ${tpl ? `<span class="past-tpl">${esc(tpl.name)}</span>` : ""}
+        <span class="past-link">${km ? "មើលធៀប" : "View invitation"} →</span>
+      </span>`;
+    grid.appendChild(card);
+    if (!item.image) thumbObserver.observe(card.querySelector(".phone-screen"));
+  });
+}
+
 async function loadCatalog() {
   allTemplates = await fetch("/templates.json").then((res) => res.json());
   renderCatalog();
+  loadPast();
 
 }
 
 function setupSearchAndChips() {
   document.getElementById("templateSearch").addEventListener("input", (event) => {
     searchTerm = event.target.value;
+    currentPage = 1;
     renderCatalog();
   });
 
@@ -224,13 +387,31 @@ function setupSearchAndChips() {
     document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
     chip.classList.add("active");
     activeTag = chip.dataset.tag;
+    currentPage = 1;
     renderCatalog();
   });
+
+  document.getElementById("pager").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-page]");
+    if (btn && !btn.disabled) goToPage(Number(btn.dataset.page));
+  });
+
+  // Footer "Invitation Types" links jump to the templates, filtered by that tag.
+  document.querySelectorAll("[data-filter]").forEach((link) => {
+    link.addEventListener("click", () => {
+      activeTag = link.dataset.filter;
+      currentPage = 1;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.tag === activeTag));
+      renderCatalog();
+    });
+  });
+  const year = document.getElementById("ftYear");
+  if (year) year.textContent = new Date().getFullYear();
 }
 
 function setupNavHighlight() {
   const navLinks = document.querySelectorAll(".nav-link");
-  const sections = ["home", "templates", "features", "reviews", "offer"]
+  const sections = ["home", "templates", "tour", "past", "features", "pricing", "reviews", "offer"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
 
@@ -269,6 +450,7 @@ function setLang(lang) {
   localStorage.setItem("lang", lang);
   applyStaticTranslations();
   if (allTemplates.length) renderCatalog();
+  renderPast();
 }
 
 function setupLangToggle() {
@@ -295,9 +477,19 @@ function setupMobileMenu() {
   });
 }
 
+function setupSocialLinks() {
+  document.querySelectorAll("[data-social]").forEach((a) => {
+    const href = SOCIAL[a.dataset.social];
+    a.hidden = !href;
+    if (href) a.href = href;
+  });
+}
+
 applyStaticTranslations();
+setupSocialLinks();
 loadCatalog();
 setupSearchAndChips();
 setupNavHighlight();
 setupLangToggle();
 setupMobileMenu();
+setupTour();

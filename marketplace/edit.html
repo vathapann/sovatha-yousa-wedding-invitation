@@ -451,6 +451,11 @@
       <span>Ask guests whether they&rsquo;ll join the morning ceremonies, the evening reception or both
         <span class="km">សួរភ្ញៀវថាចូលរួមពេលព្រឹក ពេលល្ងាច ឬទាំងពីរ</span></span>
     </label>
+    <label class="check-row">
+      <input type="checkbox" id="tgNotify" checked>
+      <span>Send me a Telegram message for every new RSVP and wish
+        <span class="km">ផ្ញើសារ Telegram មកខ្ញុំ រាល់ពេលមានការឆ្លើយតប ឬពាក្យជូនពរថ្មី</span></span>
+    </label>
 
     <h2 class="design-h">Our Story · រឿងរបស់យើង</h2>
     <p class="design-sub">The short intro shown above your story section.
@@ -1682,6 +1687,7 @@
       form.elements.dressCode.value = c.dressCode || '';
       form.elements.dressCodeKm.value = c.dressCodeKm || '';
       document.getElementById('rsvpParts').checked = c.rsvpParts !== false;
+      document.getElementById('tgNotify').checked = c.tgNotify !== false;
       document.getElementById('heroSimple').checked = style.heroDecor === 'simple';
 
       if (scheduleEditor) {
@@ -1807,6 +1813,7 @@
     data.contacts = contacts;
     data.galleryCaptions = galleryCaptions;
     data.rsvpParts = document.getElementById('rsvpParts').checked;
+    data.tgNotify = document.getElementById('tgNotify').checked;
     fetch('/api/my-invite', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

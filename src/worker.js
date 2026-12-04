@@ -141,9 +141,103 @@ export default {
       }
     }
 
+    if (request.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
+      return countStoreVisit(request, env, ctx, url, await env.ASSETS.fetch(request));
+    }
+
+    if (/^\/templates\/[a-z0-9-]+\/(index\.html|animated\.html)?$/.test(pathname)) {
+      // Fetched without the browser's cache headers: a 304 passed through
+      // would keep showing the browser's older copy of the page.
+      return samplePreview(await env.ASSETS.fetch(new Request(url.toString())));
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
+
+// ---- Store visit sources ----
+// Which platform sends visitors to the store. Share links carry ?ref=<source>
+// (e.g. weditation.love/?ref=tiktok); without one, the referring site decides.
+// One count per visitor per 30 minutes (a short-lived "wd_seen" cookie), so
+// reloads and browsing back to the home page don't inflate the numbers.
+const REFERRER_SOURCES = [
+  [/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/, "facebook"],
+  [/(^|\.)instagram\.com$/, "instagram"],
+  [/(^|\.)tiktok\.com$/, "tiktok"],
+  [/(^|\.)(t\.me|telegram\.org|telegram\.me)$/, "telegram"],
+  [/(^|\.)google\.[a-z.]+$/, "google"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, "youtube"],
+];
+
+function visitSource(request, url) {
+  const tagged = url.searchParams.get("ref") || url.searchParams.get("utm_source");
+  if (tagged) return tagged.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) || "other";
+  const referer = request.headers.get("referer");
+  if (!referer) return "direct";
+  let host;
+  try { host = new URL(referer).hostname.toLowerCase(); } catch { return "other"; }
+  if (host === url.hostname) return null; // moving around the store itself
+  for (const [re, name] of REFERRER_SOURCES) if (re.test(host)) return name;
+  return "other";
+}
+
+function countStoreVisit(request, env, ctx, url, res) {
+  if (!res.ok) return res;
+  const ua = request.headers.get("user-agent") || "";
+  const seen = /(?:^|;\s*)wd_seen=1/.test(request.headers.get("cookie") || "");
+  const source = seen || !ua || CRAWLER_UA.test(ua) ? null : visitSource(request, url);
+  if (!source) return res;
+  const day = new Date().toISOString().slice(0, 10);
+  ctx.waitUntil(env.DB.prepare(
+    `INSERT INTO store_visits (day, source, visits) VALUES (?, ?, 1)
+     ON CONFLICT(day, source) DO UPDATE SET visits = visits + 1`
+  ).bind(day, source).run().catch(() => { /* a failed count must never cost a page view */ }));
+  const out = new Response(res.body, res);
+  out.headers.append("Set-Cookie", "wd_seen=1; Max-Age=1800; Path=/; SameSite=Lax; Secure");
+  return out;
+}
+
+// Plain template previews (the store's thumbnails, popup and "open full
+// screen") show generic sample names instead of the names written in the
+// template files. Real invitations read the files through serveInvite and
+// fill in the couple's own names, so they are untouched by this.
+const SAMPLE_GROOM = "កូនកម្លោះ";
+const SAMPLE_BRIDE = "កូនក្រមុំ";
+const SAMPLE_NAMES = [
+  [/#SovathaMeetsYousa|#YousaAndSovatha|#DaraAndSophea/g, "#ថ្ងៃមង្គលការ"],
+  [/Sovatha|SOVATHA|សុវត្ថា|\bDara\b/g, SAMPLE_GROOM],
+  [/Yousa|YOUSA|យូសា|\bSophea\b/g, SAMPLE_BRIDE],
+];
+// The template's name styles are Latin script faces sized for short Latin
+// names; the Khmer sample names get Moul at a smaller size so they fit.
+const SAMPLE_STYLE =
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&display=swap">' +
+  '<style>.iv-sample{font-family:"Moul","Noto Serif Khmer",serif;font-size:.6em;line-height:1.6;' +
+  "letter-spacing:0;text-transform:none;font-style:normal;font-weight:400;}</style>";
+
+function swapSampleNames(text, wrap) {
+  for (const [re, to] of SAMPLE_NAMES) {
+    text = text.replace(re, wrap && !to.startsWith("#") ? `<span class="iv-sample">${to}</span>` : to);
+  }
+  return text;
+}
+
+async function samplePreview(res) {
+  if (!res.ok || !(res.headers.get("Content-Type") || "").includes("text/html")) return res;
+  let body = await res.text();
+  // Visible text gets the styled span; titles, meta tags and attributes get
+  // plain text. Case-sensitive, so the licence comment's contact is kept.
+  const at = body.indexOf("<body");
+  if (at > 0) {
+    body = body.slice(0, at) +
+      body.slice(at).replace(/>([^<]+)</g, (m, text) => ">" + swapSampleNames(text, true) + "<");
+  }
+  body = swapSampleNames(body, false).replace("</head>", SAMPLE_STYLE + "</head>");
+  const headers = new Headers(res.headers);
+  headers.delete("Content-Length");
+  headers.delete("ETag");
+  return new Response(body, { status: res.status, headers });
+}
 
 /* ────────────────────────────────────────────────────────────
    Helpers
@@ -178,6 +272,43 @@ function notifyTelegram(env, ctx, text) {
     body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
   }).catch((err) => console.log("Telegram notify failed:", err));
   if (ctx) ctx.waitUntil(send);
+}
+
+// Real-time Telegram alerts to the couple themselves (RSVPs and wishes), sent
+// to the Telegram chat linked to their order or account. On by default; the
+// couple can switch it off in the editor (config.tgNotify === false). Runs in
+// the background so it never slows the guest's reply.
+function notifyCouple(env, ctx, invite, text) {
+  if (!env.TELEGRAM_BOT_TOKEN || !ctx) return;
+  ctx.waitUntil((async () => {
+    try {
+      const config = JSON.parse(invite.config_json || "{}");
+      if (config.tgNotify === false) return;
+      const row = await coupleChat(env, invite.slug);
+      const chat = row && row.chat;
+      // The owner already gets every alert through notifyTelegram.
+      if (!chat || String(chat) === String(env.TELEGRAM_CHAT_ID)) return;
+      await sendTelegram(env, chat, text);
+    } catch (err) {
+      console.log("Couple notify failed:", err);
+    }
+  })());
+}
+
+async function coupleChat(env, slug) {
+  try {
+    // The account's chat first (customers, migration 0007), else the order's.
+    return await env.DB.prepare(
+      `SELECT COALESCE(c.tg_chat_id, o.tg_chat_id) AS chat FROM invites i
+       JOIN orders o ON o.id = i.order_id
+       LEFT JOIN customers c ON c.id = o.customer_id
+       WHERE i.slug = ?`
+    ).bind(slug).first();
+  } catch {
+    return env.DB.prepare(
+      "SELECT o.tg_chat_id AS chat FROM invites i JOIN orders o ON o.id = i.order_id WHERE i.slug = ?"
+    ).bind(slug).first();
+  }
 }
 
 async function getInvite(env, slug) {
@@ -364,7 +495,9 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
     env.ASSETS.fetch(new URL(`/templates/${invite.template_id}/index.html`, url)),
     totalVisits(env, slug),
   ]);
-  const counted = recordVisit(env, ctx, request, slug);
+  // The store's "past invitations" thumbnails load with ?showcase=1; those
+  // aren't real visits, so they don't count toward the couple's views.
+  const counted = url.searchParams.get("showcase") === "1" ? false : recordVisit(env, ctx, request, slug);
   const views = priorViews + (counted ? 1 : 0);
 
   if (!tplRes.ok) return new Response("Template missing", { status: 500 });
@@ -465,6 +598,11 @@ function photoUrlToKey(origin, photoUrl) {
    ──────────────────────────────────────────────────────────── */
 
 const RSVP_STATUS = { yes: "attending", maybe: "not sure yet", no: "can't come" };
+const RSVP_STATUS_COUPLE = {
+  yes: "✅ attending · នឹងមកចូលរួម",
+  maybe: "🤔 not sure yet · មិនទាន់ប្រាកដ",
+  no: "❌ can't come · មិនអាចមកបាន",
+};
 const RSVP_PART = { morning: "morning only", evening: "evening only", both: "morning + evening" };
 
 // The guest behind a personal link's code, if it belongs to this invitation.
@@ -513,6 +651,12 @@ async function handleRsvp(request, env, ctx) {
     ).bind(slug, guest ? guest.code : null, name, status, coming ? 1 : 0, partySize, part, message).run();
   }
 
+  notifyCouple(env, ctx, invite,
+    `💌 New RSVP · ការឆ្លើយតបថ្មី\n\n${name} — ${RSVP_STATUS_COUPLE[status]}` +
+    (coming ? `\n👥 ${partySize} ${partySize > 1 ? "guests · នាក់" : "guest · នាក់"}${part ? ` · ${RSVP_PART[part]}` : ""}` : "") +
+    (prior ? "\n(changed their reply · បានប្តូរការឆ្លើយតប)" : "") +
+    (message ? `\n\n“${message.slice(0, 300)}”` : ""));
+
   notifyTelegram(env, ctx,
     `💌 RSVP for ${slug}: ${name} — ${RSVP_STATUS[status]}` +
     (coming ? ` (${partySize}${part ? `, ${RSVP_PART[part]}` : ""})` : "") +
@@ -554,6 +698,7 @@ async function handleWish(request, env, ctx) {
   await env.DB.prepare("INSERT INTO wishes (slug, who, message) VALUES (?, ?, ?)")
     .bind(slug, who, message).run();
 
+  notifyCouple(env, ctx, invite, `💬 New wish · ពាក្យជូនពរថ្មី\n\n${who}:\n“${message.slice(0, 500)}”`);
   notifyTelegram(env, ctx, `💬 Wish for ${slug} from ${who}: “${message.slice(0, 200)}”`);
   return json({ ok: true });
 }
@@ -1538,6 +1683,8 @@ async function myInvitePost(request, env, ctx, url) {
   fields.dressCodeKm = String(body.dressCodeKm || "").trim().slice(0, 300);
   // Only an explicit false hides "Which part will you join?" on the RSVP.
   fields.rsvpParts = body.rsvpParts !== false;
+  // Telegram alerts to the couple for each RSVP / wish; on unless switched off.
+  fields.tgNotify = body.tgNotify !== false;
 
   await updateInviteConfig(env, invite, fields);
   await env.DB.prepare("UPDATE orders SET intake_json = ? WHERE id = ?")
@@ -2054,6 +2201,19 @@ async function handleAdmin(request, env, url) {
       "SELECT id, email, template_id, status, intake_json, created_at FROM orders ORDER BY created_at DESC LIMIT 100"
     ).all();
     return json({ orders: results });
+  }
+
+  // Store visits by source: /api/admin/sources?days=30
+  if (request.method === "GET" && url.pathname === "/api/admin/sources") {
+    const days = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 365);
+    const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+    const totals = await env.DB.prepare(
+      "SELECT source, SUM(visits) AS visits FROM store_visits WHERE day >= ? GROUP BY source ORDER BY visits DESC"
+    ).bind(since).all();
+    const daily = await env.DB.prepare(
+      "SELECT day, source, visits FROM store_visits WHERE day >= ? ORDER BY day DESC, visits DESC"
+    ).bind(since).all();
+    return json({ since, days, sources: totals.results, daily: daily.results });
   }
 
   if (request.method === "GET" && url.pathname === "/api/admin/invites") {
