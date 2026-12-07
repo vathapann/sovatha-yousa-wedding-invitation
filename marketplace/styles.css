@@ -69,10 +69,10 @@ body.km {
   box-shadow: 0 3px 12px rgba(58, 46, 42, 0.1);
 }
 
-/* Logo image in the header. The mark is square, so it scales to header height;
-   tweak this value to make the logo bigger/smaller. */
+/* Logo image in the header: the WL monogram (about 2:1). The full logo with
+   the "Weditation.Love" wordmark sits in the footer. Tweak height to resize. */
 .brand-logo {
-  height: 60px;
+  height: 50px;
   width: auto;
   display: block;
 }
@@ -2431,6 +2431,17 @@ body.km .review-quote {
   color: var(--ink);
 }
 
+.ft-brand {
+  display: block;
+  width: max-content;
+  margin: 0 auto 30px;
+}
+.ft-brand img {
+  display: block;
+  width: 230px;
+  height: auto;
+}
+
 .ft-grid {
   max-width: 1120px;
   margin: 0 auto;
@@ -2563,7 +2574,7 @@ body.km .ft-title {
   }
 
   .brand-logo {
-    height: 54px;
+    height: 44px;
   }
 
   /* Without an explicit order the hamburger defaults to 0 and jumps ahead of

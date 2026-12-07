@@ -497,7 +497,8 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
   ]);
   // The store's "past invitations" thumbnails load with ?showcase=1; those
   // aren't real visits, so they don't count toward the couple's views.
-  const counted = url.searchParams.get("showcase") === "1" ? false : recordVisit(env, ctx, request, slug);
+  const showcase = url.searchParams.get("showcase") === "1";
+  const counted = showcase ? false : recordVisit(env, ctx, request, slug);
   const views = priorViews + (counted ? 1 : 0);
 
   if (!tplRes.ok) return new Response("Template missing", { status: 500 });
@@ -514,6 +515,9 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
 
   const config = JSON.parse(invite.config_json);
   const payload = { slug, ...config, guest, views };
+  // Showcase thumbnails are silent: no couple's track, and any player the
+  // template ships is stopped before it can start.
+  if (showcase) delete payload.musicUrl;
 
   // Link previews are built by crawlers that never run JavaScript, so the
   // couple's details have to be in the HTML we serve. invite.js sets
@@ -534,11 +538,20 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
     `<script>window.INVITE=${JSON.stringify(payload).replace(/</g, "\\u003c")}</script>` +
     `<script defer src="/invite.js"></script>`;
   html = html.includes("</head>") ? html.replace("</head>", inject + "</head>") : inject + html;
+  if (showcase) html = html.replace(/<head\b[^>]*>/i, (m) => m + SHOWCASE_SILENCE);
 
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
+
+// Placed first in <head> so it runs before any template script: every
+// audio/video element stays muted and play() is a no-op.
+const SHOWCASE_SILENCE =
+  "<script>(function(){var M=HTMLMediaElement.prototype;" +
+  "M.play=function(){this.muted=true;try{this.pause()}catch(e){}return Promise.resolve()};" +
+  "Object.defineProperty(M,'autoplay',{set:function(){},get:function(){return false},configurable:true});" +
+  "})()</script>";
 
 /* ────────────────────────────────────────────────────────────
    Couple-uploaded hero/gallery photos (R2)

@@ -81,7 +81,7 @@ function renderCatalog() {
         <div class="tags">${tags}</div>
         <div class="card-actions">
           <button class="preview-btn" type="button">${t("preview")}</button>
-          <a class="buy-btn" href="https://t.me/sovathapann" target="_blank" rel="noopener">${t("contact")}</a>
+          <a class="buy-btn" href="https://t.me/weditation_support" target="_blank" rel="noopener">${t("contact")}</a>
         </div>
       </div>
     `;
@@ -181,7 +181,7 @@ function buildPreviewModal() {
         <p class="pv-desc" id="pvDesc"></p>
         <p class="pv-hint" id="pvHint"></p>
         <div class="pv-actions">
-          <a class="buy-btn" id="pvContact" href="https://t.me/sovathapann" target="_blank" rel="noopener"></a>
+          <a class="buy-btn" id="pvContact" href="https://t.me/weditation_support" target="_blank" rel="noopener"></a>
           <a class="preview-btn" id="pvFull" target="_blank" rel="noopener"></a>
         </div>
       </aside>
