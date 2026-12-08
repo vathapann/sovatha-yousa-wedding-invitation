@@ -9,6 +9,7 @@
   <style>
     :root{--ink:#37505e;--sub:#728a97;--deep:#7fa8c2;--page:#f3f8fb;--line:#d6e3ec;--tint:#e6eff5;}
     *{box-sizing:border-box}
+    [hidden]{display:none!important}
     body{margin:0;font-family:'Jost','Noto Sans Khmer',sans-serif;background:var(--page);color:var(--ink);}
     .km{font-family:'Noto Sans Khmer',sans-serif;}
     .wrap{max-width:520px;margin:0 auto;padding:40px 20px 80px;}
@@ -17,13 +18,27 @@
     .sub{color:var(--sub);margin-bottom:26px;line-height:1.6;}
     .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;}
     .amount{font-family:'Cormorant Garamond',serif;font-size:34px;color:var(--deep);}
-    .qr{display:block;max-width:240px;width:100%;margin:14px auto;border-radius:12px;}
-    .acct{text-align:center;letter-spacing:.08em;font-size:14px;}
+    .plan{font-size:13px;color:var(--sub);letter-spacing:.06em;}
+    .qr-frame{position:relative;width:250px;max-width:100%;margin:14px auto 6px;}
+    .qr{display:block;width:100%;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);padding:10px;background:#fff;}
+    .qr-expired{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+      background:rgba(255,255,255,.94);border-radius:12px;text-align:center;font-size:14px;}
+    .qr-expired button{margin-top:4px;}
+    .acct{text-align:center;letter-spacing:.06em;font-size:14px;line-height:1.6;}
+    .timer{text-align:center;font-size:12px;color:var(--sub);margin-top:4px;}
+    .live{display:flex;gap:10px;align-items:center;justify-content:center;margin:16px 0 0;font-size:14px;color:#8a6d1a;
+      background:#fff7e6;border-radius:12px;padding:12px 14px;line-height:1.5;text-align:left;}
+    .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#e0a92e;animation:pulse 1.4s ease-in-out infinite;}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+    .center{text-align:center;}
     ol{margin:0;padding-left:20px;line-height:1.9;color:var(--sub);font-size:14px;}
     input[type=file]{width:100%;font-family:inherit;}
     button{cursor:pointer;font-family:inherit;letter-spacing:.16em;font-size:12px;text-transform:uppercase;
       color:#fff;background:var(--deep);border:0;border-radius:100px;padding:14px 26px;margin-top:12px;}
+    button.ghost{background:#fff;color:var(--deep);border:1px solid var(--deep);}
     button:disabled{opacity:.6;cursor:default;}
+    details.slip{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;}
+    details.slip summary{cursor:pointer;color:var(--sub);font-size:14px;}
     .msg{padding:14px 18px;border-radius:12px;line-height:1.7;display:none;margin-bottom:16px;}
     .msg.err{display:block;background:#fdecec;color:#a33;}
     .msg.ok{display:block;background:#e8f6ec;color:#2c6b3f;}
@@ -37,36 +52,53 @@
 <body>
 <div class="wrap">
   <h1>Payment</h1>
-  <p class="sub">Pay with ABA / any KHQR banking app, then upload your payment slip.
-    <span class="km">បង់ប្រាក់តាម ABA ឬកម្មវិធីធនាគារ KHQR បន្ទាប់មកបញ្ជូនរូបថតបង្កាន់ដៃ។</span></p>
+  <p class="sub" id="intro">Scan the KHQR below with ABA, ACLEDA, Wing or any Bakong banking app. Your order is confirmed automatically once the payment arrives.
+    <span class="km">ស្កេន KHQR ខាងក្រោមជាមួយកម្មវិធីធនាគារណាមួយ។ ការបញ្ជាទិញនឹងបញ្ជាក់ដោយស្វ័យប្រវត្តិ ពេលប្រាក់ចូល។</span></p>
 
   <div id="notice" class="msg"></div>
 
   <div class="box" id="payBox">
-    <div style="text-align:center">Amount · ចំនួន <div class="amount" id="amount">…</div></div>
-    <!-- Replace assets/payment-khqr.png with your own KHQR image, and the
-         account name below with yours. -->
-    <img class="qr" src="/assets/payment-khqr.png" alt="KHQR — scan to pay"
-         onerror="this.style.display='none';document.getElementById('noQr').style.display='block'">
-    <p id="noQr" style="display:none;text-align:center;color:var(--sub)">(KHQR image coming soon — transfer directly to the account below)</p>
-    <div class="acct"><b>SOVATHA PANN</b><br>ABA · scan the KHQR with any bank app</div>
-    <p class="acct" style="margin-top:12px">Payment reference · លេខយោង៖ <b id="payRef">—</b>
-      <br><span style="font-size:12px;color:var(--sub)">Add this in your transfer note if your app allows — it helps us match your payment.</span></p>
-    <h2>Then upload your payment slip</h2>
-    <ol>
-      <li>Screenshot the payment confirmation in your banking app</li>
-      <li>Upload it here — we verify within a few hours</li>
-    </ol>
-    <input type="file" id="slipFile" accept="image/*" style="margin-top:12px">
-    <img id="slipPreview" class="preview" hidden>
-    <button id="slipBtn">Upload slip · បញ្ជូនបង្កាន់ដៃ</button>
+    <div class="center">Amount · ចំនួន <div class="amount" id="amount">…</div>
+      <div class="plan" id="planName"></div></div>
+
+    <!-- Automatic: this order's own KHQR with the amount built in. -->
+    <div id="autoPay" hidden>
+      <div class="qr-frame">
+        <img class="qr" id="qrImg" alt="KHQR — scan to pay">
+        <div class="qr-expired" id="qrExpired" hidden>
+          <div>This QR has expired.<br><span class="km">QR នេះផុតកំណត់ហើយ។</span></div>
+          <button type="button" id="qrRenew">Get a new QR · QR ថ្មី</button>
+        </div>
+      </div>
+      <div class="acct"><b>SOVATHA PANN</b> · <span id="acctId"></span></div>
+      <div class="timer" id="timer"></div>
+      <p class="acct" style="margin-top:10px;font-size:13px;color:var(--sub)">On this phone? Take a screenshot, then in your bank app choose
+        <b>Scan → Upload from gallery</b>.<br><span class="km">ថតអេក្រង់ រួចក្នុងកម្មវិធីធនាគារ ជ្រើស ស្កេន → ពីវិចិត្រសាល។</span></p>
+      <div class="live" id="live"><span class="dot"></span>
+        <span>Waiting for your payment — this page updates by itself.<br><span class="km">កំពុងរង់ចាំការបង់ប្រាក់ — ទំព័រនេះនឹងធ្វើបច្ចុប្បន្នភាពដោយខ្លួនឯង។</span></span></div>
+      <div class="center"><button type="button" class="ghost" id="checkNow">I’ve paid — check now · ខ្ញុំបានបង់ហើយ</button></div>
+    </div>
+
+    <!-- Manual (no Bakong set up): the static account, then a slip. -->
+    <div id="manualPay" hidden>
+      <div class="acct" style="margin-top:14px"><b>SOVATHA PANN</b><br>Transfer with any KHQR banking app</div>
+    </div>
+
+    <p class="acct" style="margin-top:14px">Payment reference · លេខយោង៖ <b id="payRef">—</b></p>
+
+    <details class="slip" id="slipBlock">
+      <summary id="slipSummary">Paid another way, or not confirmed after a few minutes? Upload your slip · បញ្ជូនបង្កាន់ដៃ</summary>
+      <ol style="margin-top:10px">
+        <li>Screenshot the payment confirmation in your banking app</li>
+        <li>Upload it here — we verify within a few hours</li>
+      </ol>
+      <input type="file" id="slipFile" accept="image/*" style="margin-top:12px">
+      <img id="slipPreview" class="preview" hidden>
+      <button id="slipBtn">Upload slip · បញ្ជូនបង្កាន់ដៃ</button>
+    </details>
     <!-- Local dev only (wrangler dev): revealed on localhost, backed by a
          localhost-gated endpoint, so it can never appear or work in production. -->
     <button id="skipBtn" hidden style="background:#8a6d1a">Dev: skip payment →</button>
-  </div>
-
-  <div class="box" id="statusBox" hidden>
-    <div id="statusText"></div>
   </div>
 </div>
 
@@ -75,54 +107,127 @@
   var orderId = new URLSearchParams(location.search).get('order');
   var notice = document.getElementById('notice');
   function show(kind, html) { notice.className = 'msg ' + kind; notice.innerHTML = html; }
+  function $(id) { return document.getElementById(id); }
 
   if (!orderId) { show('err', 'Missing order reference — please start again from the template page.'); return; }
 
-  // Show the same short reference the owner sees, so a payment is easy to match.
-  document.getElementById('payRef').textContent =
-    'MK-' + orderId.replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase();
+  // Same short reference the owner sees, so a payment is easy to match.
+  $('payRef').textContent = 'MK-' + orderId.replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase();
 
-  // Show the price for the ordered template.
-  Promise.all([
-    fetch('/api/order?session_id=' + encodeURIComponent(orderId)).then(function (r) { return r.json(); }),
-    fetch('/templates.json').then(function (r) { return r.json(); }),
-  ]).then(function (results) {
-    var order = results[0], templates = results[1];
-    if (!order.found) { show('err', 'Order not found — please start again.'); return; }
-    var tpl = templates.find(function (t) { return t.id === order.templateId; });
-    document.getElementById('amount').textContent = tpl ? tpl.price : '';
-    reflectStatus(order.status);
-  });
-
+  var done = false;
   function reflectStatus(status) {
-    if (status === 'slip_uploaded') {
+    if (done) return;
+    if (status === 'paid' || status === 'intake_received' || status === 'published') {
+      done = true;
+      stopTimers();
+      $('payBox').hidden = true;
+      $('intro').hidden = true;
+      show('ok', '✅ Payment received — thank you! · ទទួលបានការបង់ប្រាក់ហើយ<br>' +
+        '<a href="/intake.html?session_id=' + encodeURIComponent(orderId) + '">Continue to customize your invitation →</a>');
+    } else if (status === 'slip_uploaded') {
       show('wait', '🧾 Slip received — we\'re verifying your payment. This page will update automatically, and you can safely close it and come back later.');
-      pollUntilPaid();
-    } else if (status === 'paid' || status === 'intake_received' || status === 'published') {
-      document.getElementById('payBox').hidden = true;
-      show('ok', '✅ Payment confirmed! <a href="/intake.html?session_id=' + encodeURIComponent(orderId) + '">Continue to customize your invitation →</a>');
     }
   }
 
-  var timer = null;
-  function pollUntilPaid() {
-    if (timer) return;
-    timer = setInterval(function () {
+  /* ── Automatic (Bakong) ───────────────────────────────────── */
+  var expiresAt = 0, tick = null, poll = null;
+  function stopTimers() { clearInterval(tick); clearInterval(poll); tick = poll = null; }
+
+  function loadQr() {
+    return fetch('/api/orders/khqr?order=' + encodeURIComponent(orderId))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error) { show('err', 'Order not found — please start again.'); return; }
+        $('amount').textContent = d.amount || '';
+        $('planName').textContent = d.plan ? d.plan + ' plan' : '';
+        if (d.status !== 'pending_payment' && d.status !== 'slip_uploaded') { reflectStatus(d.status); return; }
+        reflectStatus(d.status);
+        if (!d.enabled || !d.qr) { manual(); return; }
+        $('autoPay').hidden = false;
+        $('acctId').textContent = d.account;
+        $('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=500x500&ecc=M&margin=0&data=' +
+          encodeURIComponent(d.qr);
+        $('qrExpired').hidden = true;
+        $('live').hidden = false;
+        expiresAt = d.expiresAt;
+        startTimers();
+      })
+      .catch(function () { show('err', 'Could not load the payment QR — please refresh the page.'); });
+  }
+
+  function startTimers() {
+    stopTimers();
+    renderTimer();
+    tick = setInterval(renderTimer, 1000);
+    poll = setInterval(function () { check(false); }, 10000);
+    setTimeout(function () { check(false); }, 20000);
+  }
+
+  function renderTimer() {
+    var left = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
+    var mm = Math.floor(left / 60), ss = ('0' + (left % 60)).slice(-2);
+    $('timer').textContent = left ? 'QR valid for ' + mm + ':' + ss + ' · មានសុពលភាព' : '';
+    if (!left) {
+      clearInterval(tick); tick = null;
+      $('qrExpired').hidden = false;
+      check(true);
+    }
+  }
+
+  var checking = false;
+  function check(now) {
+    if (checking || done) return;
+    checking = true;
+    fetch('/api/orders/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: orderId, now: !!now }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.status) reflectStatus(d.status);
+        // Out of automatic checks (time window or daily budget): the slip
+        // is the way forward.
+        if (!done && d.auto === false) {
+          clearInterval(poll); poll = null;
+          $('live').hidden = true;
+          $('slipBlock').open = true;
+        }
+      })
+      .catch(function () {})
+      .then(function () { checking = false; });
+  }
+
+  $('checkNow').addEventListener('click', function () {
+    var b = this;
+    b.disabled = true;
+    b.textContent = 'Checking… · កំពុងពិនិត្យ';
+    check(true);
+    setTimeout(function () { b.disabled = false; b.textContent = 'I’ve paid — check now · ខ្ញុំបានបង់ហើយ'; }, 10000);
+  });
+  $('qrRenew').addEventListener('click', loadQr);
+
+  /* ── Manual fallback (Bakong not configured) ──────────────── */
+  function manual() {
+    $('manualPay').hidden = false;
+    $('slipBlock').open = true;
+    $('slipSummary').textContent = 'Then upload your payment slip · បញ្ជូនបង្កាន់ដៃ';
+    $('intro').innerHTML = 'Pay with ABA / any KHQR banking app, then upload your payment slip. ' +
+      '<span class="km">បង់ប្រាក់តាមកម្មវិធីធនាគារ KHQR បន្ទាប់មកបញ្ជូនរូបថតបង្កាន់ដៃ។</span>';
+    // Waiting on the owner's approval of a slip.
+    poll = setInterval(function () {
       fetch('/api/order?session_id=' + encodeURIComponent(orderId))
         .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (d.found && d.status !== 'pending_payment' && d.status !== 'slip_uploaded') {
-            clearInterval(timer);
-            reflectStatus(d.status);
-          }
-        })
+        .then(function (d) { if (d.found) reflectStatus(d.status); })
         .catch(function () {});
     }, 10000);
   }
 
-  // Local dev: offer a one-click skip past the KHQR/slip step.
+  loadQr();
+
+  // Local dev: offer a one-click skip past the payment step.
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-    var skipBtn = document.getElementById('skipBtn');
+    var skipBtn = $('skipBtn');
     skipBtn.hidden = false;
     skipBtn.addEventListener('click', function () {
       skipBtn.disabled = true;
@@ -140,17 +245,18 @@
     });
   }
 
-  // Downscale the slip client-side so it fits comfortably in the database.
-  document.getElementById('slipFile').addEventListener('change', function () {
+  /* ── Slip upload ──────────────────────────────────────────── */
+  $('slipFile').addEventListener('change', function () {
     var f = this.files[0];
     if (!f) return;
-    var img = document.getElementById('slipPreview');
+    var img = $('slipPreview');
     img.src = URL.createObjectURL(f);
     img.hidden = false;
   });
 
-  document.getElementById('slipBtn').addEventListener('click', function () {
-    var file = document.getElementById('slipFile').files[0];
+  // Downscale the slip client-side so it fits comfortably in the database.
+  $('slipBtn').addEventListener('click', function () {
+    var file = $('slipFile').files[0];
     if (!file) { show('err', 'Please choose your payment screenshot first.'); return; }
     var btn = this;
     btn.disabled = true;

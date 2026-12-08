@@ -9,6 +9,8 @@ const SOCIAL = {
 const UI_TEXT = {
   preview: { en: "Preview", km: "មើលសាកល្បង" },
   contact: { en: "Contact us", km: "ទាក់ទងមកយើង" },
+  order: { en: "Order this design", km: "កុម្ម៉ង់គំរូនេះ" },
+  ask: { en: "Questions? Chat with us on Telegram", km: "មានសំណួរ? ជជែកជាមួយយើងតាម Telegram" },
   fullscreen: { en: "Open full screen", km: "បើកពេញអេក្រង់" },
   tapHint: { en: "Scroll and tap — it works like the real invitation", km: "អូស និងចុច — ដូចធៀបពិតៗ" },
   close: { en: "Close", km: "បិទ" },
@@ -181,8 +183,9 @@ function buildPreviewModal() {
         <p class="pv-desc" id="pvDesc"></p>
         <p class="pv-hint" id="pvHint"></p>
         <div class="pv-actions">
-          <a class="buy-btn" id="pvContact" href="https://t.me/weditation_support" target="_blank" rel="noopener"></a>
+          <a class="buy-btn" id="pvOrder" href="/checkout.html"></a>
           <a class="preview-btn" id="pvFull" target="_blank" rel="noopener"></a>
+          <a class="pv-ask" id="pvContact" href="https://t.me/weditation_support" target="_blank" rel="noopener"></a>
         </div>
       </aside>
     </div>`;
@@ -209,7 +212,12 @@ function showPreview() {
   document.getElementById("pvDesc").textContent = desc;
   document.getElementById("pvHint").textContent = t("tapHint");
   document.getElementById("pvCount").textContent = `${previewIndex + 1} / ${previewList.length}`;
-  document.getElementById("pvContact").textContent = t("contact");
+  // Self-checkout with Premium preselected (Essential is one tap away there);
+  // Telegram stays for questions and the done-for-you Super Premium.
+  const order = document.getElementById("pvOrder");
+  order.href = `/checkout.html?template=${encodeURIComponent(tpl.id)}&plan=premium`;
+  order.textContent = t("order");
+  document.getElementById("pvContact").textContent = t("ask");
   const full = document.getElementById("pvFull");
   full.href = tpl.previewUrl;
   full.textContent = t("fullscreen");

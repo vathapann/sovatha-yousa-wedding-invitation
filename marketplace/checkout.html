@@ -32,6 +32,14 @@
     .msg{padding:14px 18px;border-radius:12px;line-height:1.6;display:none;margin-bottom:16px;}
     .msg.err{display:block;background:#fdecec;color:#a33;}
     .hint{font-size:12px;letter-spacing:0;text-transform:none;color:var(--sub);}
+    .plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 22px;}
+    .plan{position:relative;display:block;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:14px;
+      padding:14px 16px;text-transform:none;letter-spacing:0;color:var(--ink);font-size:13px;line-height:1.5;}
+    .plan input{position:absolute;opacity:0;}
+    .plan b{display:block;font-size:15px;}
+    .plan .p{display:block;font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--deep);}
+    .plan:has(input:checked){border-color:var(--deep);box-shadow:0 0 0 2px var(--deep) inset;}
+    .plan small{display:block;color:var(--sub);}
   </style>
   <link rel="icon" type="image/png" href="/assets/favicon-64.png" />
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
@@ -50,6 +58,14 @@
   </div>
 
   <form id="checkoutForm" hidden>
+    <div class="plans">
+      <label class="plan"><input type="radio" name="plan" value="essential">
+        <b>Essential</b><span class="p">$29.99</span>
+        <small>Up to 20 guests · no music, RSVP or wishes</small></label>
+      <label class="plan"><input type="radio" name="plan" value="premium" checked>
+        <b>Premium</b><span class="p">$49.99</span>
+        <small>Unlimited guests · music, wishes &amp; RSVP</small></label>
+    </div>
     <label>Phone number · លេខទូរស័ព្ទ<input name="phone" type="tel" maxlength="40" placeholder="012 345 678">
       <span class="hint">Phone or email — at least one, so we can send your invitation link.</span></label>
     <label>Email (optional if phone given)<input name="email" type="email" maxlength="120" placeholder="you@example.com"></label>
@@ -77,12 +93,23 @@
       template = templates.find(function (t) { return t.id === templateId; });
       if (!template) { show('err', 'Template not found — please go back and choose a design.'); return; }
       document.getElementById('tplName').textContent = template.name;
-      document.getElementById('tplPrice').textContent = template.price;
+      // ?plan=essential|premium (from the pricing section) preselects a plan.
+      var want = new URLSearchParams(location.search).get('plan');
+      var pick = form.querySelector('input[name=plan][value="' + want + '"]');
+      if (pick) pick.checked = true;
+      showPrice();
       document.getElementById('tplPreview').href = template.previewUrl;
       document.getElementById('summary').hidden = false;
       form.hidden = false;
     })
     .catch(function () { show('err', 'Could not load the catalog. Please try again.'); });
+
+  var PRICES = { essential: '$29.99', premium: '$49.99' };
+  function showPrice() {
+    var c = form.querySelector('input[name=plan]:checked');
+    document.getElementById('tplPrice').textContent = PRICES[c ? c.value : 'premium'];
+  }
+  form.addEventListener('change', showPrice);
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -97,6 +124,7 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         templateId: templateId,
+        plan: data.plan,
         phone: data.phone,
         email: data.email,
         weddingDate: data.weddingDate,

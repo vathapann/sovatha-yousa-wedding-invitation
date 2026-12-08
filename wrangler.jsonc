@@ -22,6 +22,19 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Automatic payment confirmation (Bakong). The account the per-order KHQR
+	// pays into, and the name payers see in their bank app. BAKONG_TOKEN is a
+	// secret: `npx wrangler secret put BAKONG_TOKEN` (expires — renew on the
+	// Bakong API site). keep_vars leaves any variables set in the dashboard alone.
+	"vars": {
+		"BAKONG_ACCOUNT_ID": "sovatha_pann@aclb",
+		"BAKONG_MERCHANT_NAME": "SOVATHA PANN"
+	},
+	"keep_vars": true,
+	// Backup Bakong check for customers who paid and closed the pay page.
+	"triggers": {
+		"crons": ["*/15 * * * *"]
+	},
 	// Couple-uploaded hero/gallery photos, served back via /photos/<key>.
 	"r2_buckets": [
 		{

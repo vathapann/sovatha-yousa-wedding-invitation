@@ -1343,22 +1343,98 @@
     tryPlay(); // desktop browsers with prior engagement start here
   }
 
-  /* ── KHQR digital gift section ────────────────────────────── */
+  /* ── KHQR digital gift section (ចំណងដៃ) ─────────────────────
+       The couple's own KHQR (uploaded in their editor): money goes
+       straight to their account, never through us. Guests can save the
+       QR to scan it from their banking app's gallery, and — unless the
+       couple turned it off — tell the couple what they sent, which lands
+       in the couple's private gift ledger. Amounts are never shown here. */
   function injectGiftSection() {
     if (!INV.khqrImage) return;
+    var canReport = INV.giftReport !== false && !/[?&]showcase=1\b/.test(location.search);
+    var doneKey = 'iv-gift-' + INV.slug;
     var sec = document.createElement('section');
     sec.className = 'iv-section iv-gift';
+    sec.id = 'iv-gift';
+    var guestName = guestFullName();
     sec.innerHTML =
       '<div class="reveal">' +
-      '<div class="iv-eyebrow">Wedding gift · ចងដៃ</div>' +
+      '<div class="iv-eyebrow">Wedding gift · ចំណងដៃ</div>' +
       '<h2 class="iv-h2">Send a gift with KHQR</h2>' +
       '<p class="iv-note">Your presence is the greatest gift. If you wish to send a token of love, scan with any banking app.<br><span class="iv-km">វត្តមានរបស់អ្នកគឺជាកាដូដ៏ធំបំផុត។ បើចង់ចងដៃ សូមស្កេន KHQR ខាងក្រោម។</span></p>' +
-      '<img class="iv-khqr" src="' + esc(INV.khqrImage) + '" alt="KHQR code" loading="lazy">' +
+      '<img class="iv-khqr" src="' + attr(INV.khqrImage) + '" alt="KHQR code" loading="lazy">' +
       (INV.khqrName ? '<div class="iv-khqr-name">' + esc(INV.khqrName) + '</div>' : '') +
+      '<div class="iv-gift-actions">' +
+      '<a class="iv-gift-link" href="' + attr(INV.khqrImage) + '" download="khqr.jpg">Save QR · រក្សាទុក QR</a>' +
+      '</div>' +
+      '<p class="iv-gift-tip">On this phone? Save the QR, then in your banking app choose <b>Scan → Upload from gallery</b>.' +
+      '<br><span class="iv-km">ប្រើទូរស័ព្ទនេះ? រក្សាទុក QR រួចក្នុងកម្មវិធីធនាគារ ជ្រើស ស្កេន → ពីវិចិត្រសាល។</span></p>' +
+      (canReport ?
+        '<button type="button" class="iv-btn iv-gift-open" id="ivGiftOpen">I’ve sent a gift · ខ្ញុំបានផ្ញើចំណងដៃ</button>' +
+        '<form class="iv-form iv-gift-form" id="ivGiftForm" hidden>' +
+        '<p class="iv-gift-why">Let the couple know, so they can thank you. Only they will see this.' +
+        '<br><span class="iv-km">ជម្រាបដល់គូស្វាមីភរិយា ដើម្បីពួកគេអាចថ្លែងអំណរគុណ។ មានតែពួកគេទេដែលមើលឃើញ។</span></p>' +
+        (guestName
+          ? '<div class="iv-gift-from">From · ពី <b>' + esc(guestName) + '</b></div>'
+          : '<label>Your name · ឈ្មោះ<input name="name" required maxlength="120" autocomplete="name"></label>') +
+        '<div class="iv-gift-amt"><label>Amount · ចំនួន<input name="amount" required inputmode="decimal" placeholder="50"></label>' +
+        '<label>Currency · រូបិយប័ណ្ណ<select name="currency"><option value="USD">USD $</option><option value="KHR">KHR ៛</option></select></label></div>' +
+        '<label>Note (optional) · កំណត់ចំណាំ<input name="note" maxlength="500" placeholder="e.g. from the Sok family"></label>' +
+        '<button type="submit" class="iv-btn">Send · ផ្ញើ</button>' +
+        '<div class="iv-gift-err" hidden></div>' +
+        '</form>' +
+        '<div class="iv-thanks iv-gift-thanks" id="ivGiftThanks" hidden>Thank you for your kind gift — the couple has been told. 🎁' +
+        '<br><span class="iv-km">អរគុណសម្រាប់ចំណងដៃ — យើងបានជម្រាបដល់គូស្វាមីភរិយាហើយ។</span></div>'
+        : '') +
       '</div>';
     var anchor = document.getElementById('iv-rsvp') || $('section.footer');
     if (anchor) anchor.parentNode.insertBefore(sec, anchor);
     else document.body.appendChild(sec);
+    if (!canReport) return;
+
+    var openBtn = document.getElementById('ivGiftOpen');
+    var form = document.getElementById('ivGiftForm');
+    var thanks = document.getElementById('ivGiftThanks');
+    var errEl = form.querySelector('.iv-gift-err');
+    var sent = false;
+    try { sent = localStorage.getItem(doneKey) === '1'; } catch (e) { /* private mode */ }
+    if (sent) { openBtn.hidden = true; thanks.hidden = false; }
+
+    openBtn.addEventListener('click', function () {
+      openBtn.hidden = true;
+      form.hidden = false;
+      form.querySelector('input').focus();
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      var btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      errEl.hidden = true;
+      fetch('/api/gift', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: INV.slug,
+          guestCode: INV.guest ? INV.guest.code : null,
+          name: form.elements.namedItem('name') ? form.elements.namedItem('name').value : '',
+          amount: form.amount.value,
+          currency: form.currency.value,
+          note: form.note.value,
+        }),
+      })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error(d.error || ''); }); })
+        .then(function () {
+          form.hidden = true;
+          thanks.hidden = false;
+          try { localStorage.setItem(doneKey, '1'); } catch (e2) { /* private mode */ }
+        })
+        .catch(function (err) {
+          errEl.textContent = (err && err.message) || 'Could not send — please try again. · សូមព្យាយាមម្តងទៀត';
+          errEl.hidden = false;
+        })
+        .then(function () { btn.disabled = false; });
+    });
   }
 
   /* ── Visit count — the very last line of the invitation ────
@@ -1531,6 +1607,17 @@
       '.iv-note{max-width:300px;margin:0 auto 22px;font-weight:300;font-size:14px;line-height:1.75;color:var(--sub,#888);}' +
       '.iv-khqr{width:210px;max-width:70%;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.12);}' +
       '.iv-khqr-name{margin-top:12px;letter-spacing:.12em;font-size:12px;text-transform:uppercase;color:var(--ink,#333);}' +
+      '.iv-gift-actions{margin-top:16px;}' +
+      '.iv-gift-link{display:inline-block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;' +
+      'color:var(--deep,#8a7f6a);border:1px solid var(--deep,#8a7f6a);border-radius:100px;padding:9px 18px;}' +
+      '.iv-gift-tip{max-width:300px;margin:14px auto 22px;font-size:12px;line-height:1.7;color:var(--sub,#888);}' +
+      '.iv-gift-why{margin:0;font-size:13px;line-height:1.7;color:var(--sub,#888);text-align:center;}' +
+      '.iv-gift-from{font-size:14px;color:var(--ink,#333);text-align:center;}' +
+      '.iv-gift-amt{display:flex;gap:10px;}' +
+      '.iv-gift-amt label:first-child{flex:1;}' +
+      '.iv-form select{font-family:inherit;font-size:15px;color:var(--ink,#333);background:var(--page,#fff);' +
+      'border:1px solid var(--line,#ddd);border-radius:10px;padding:11px 10px;}' +
+      '.iv-gift-err{font-size:13px;color:#b4483c;text-align:center;}' +
       '.iv-actions{display:flex;justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap;}' +
       '.iv-views{margin-top:26px;text-align:center;letter-spacing:.16em;font-size:10px;text-transform:uppercase;' +
       'color:var(--ondark,#fff);opacity:.55;line-height:2;}' +

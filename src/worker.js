@@ -32,6 +32,12 @@ export default {
     if (request.method === "POST" && pathname === "/api/orders/slip") {
       return uploadSlip(request, env, ctx);
     }
+    if (request.method === "GET" && pathname === "/api/orders/khqr") {
+      return orderKhqr(env, ctx, url);
+    }
+    if (request.method === "POST" && pathname === "/api/orders/check") {
+      return orderCheck(request, env, ctx);
+    }
     if (request.method === "GET" && pathname === "/api/access") {
       return accessLookup(env, url);
     }
@@ -101,6 +107,12 @@ export default {
     if (request.method === "POST" && pathname === "/api/dash/rsvp/delete") {
       return dashRsvpDelete(request, env);
     }
+    if (request.method === "POST" && pathname === "/api/gift") {
+      return handleGift(request, env, ctx);
+    }
+    if (request.method === "POST" && pathname === "/api/dash/gift") {
+      return dashGift(request, env);
+    }
     if (request.method === "POST" && pathname === "/api/guests") {
       return coupleAddGuests(request, env, url);
     }
@@ -152,6 +164,12 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
+  },
+
+  // Cron (wrangler.jsonc "triggers"): every 15 minutes, a backup Bakong check
+  // for customers who paid and then closed the pay page.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(bakongSweep(env, ctx));
   },
 };
 
@@ -752,18 +770,19 @@ async function createOrder(request, env, ctx, url) {
   if (!phone && !email) return json({ error: "Phone number or email required" }, 400);
   if (!body.agree) return json({ error: "Please agree to the terms of service" }, 400);
 
+  const plan = PLANS[body.plan] ? body.plan : "premium";
   const orderId = `ord_${randHex(6)}`;
   await env.DB.prepare(
-    "INSERT INTO orders (id, email, phone, template_id, wedding_date, agreed_at, status) VALUES (?, ?, ?, ?, ?, datetime('now'), 'pending_payment')"
-  ).bind(orderId, email || null, phone || null, template.id, weddingDate || null).run();
+    "INSERT INTO orders (id, email, phone, template_id, wedding_date, agreed_at, status, plan, amount_total, currency) VALUES (?, ?, ?, ?, ?, datetime('now'), 'pending_payment', ?, ?, 'USD')"
+  ).bind(orderId, email || null, phone || null, template.id, weddingDate || null, plan, PLANS[plan].cents).run();
   // Buying while signed in = the order joins that account straight away.
   const customerId = await readAcctSession(env, request);
   if (customerId) {
     await env.DB.prepare("UPDATE orders SET customer_id = ? WHERE id = ?").bind(customerId, orderId).run();
   }
 
-  notifyTelegram(env, ctx, `🛍 New order started: ${template.name} — ${phone || email}`);
-  return json({ ok: true, orderId, price: template.price, templateName: template.name });
+  notifyTelegram(env, ctx, `🛍 New order started: ${template.name} · ${PLANS[plan].name} ${usd(PLANS[plan].cents)} — ${phone || email}`);
+  return json({ ok: true, orderId, plan, price: usd(PLANS[plan].cents), templateName: template.name });
 }
 
 async function uploadSlip(request, env, ctx) {
@@ -835,19 +854,271 @@ async function devSkipPayment(request, env, url) {
   }
   let body;
   try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
-  const result = await markOrderPaid(env, String(body.orderId || ""));
+  const result = await markOrderPaid(env, String(body.orderId || ""), "dev");
   return json(result, result.ok ? 200 : 400);
 }
 
 // Move an order to 'paid' — shared by the admin endpoint and the Telegram button.
-async function markOrderPaid(env, orderId) {
+async function markOrderPaid(env, orderId, via = "slip") {
   const order = await env.DB.prepare("SELECT id, status FROM orders WHERE id = ?").bind(orderId).first();
   if (!order) return { ok: false, error: "Order not found" };
   if (!["pending_payment", "slip_uploaded"].includes(order.status)) {
     return { ok: false, error: `Order is already '${order.status}'` };
   }
-  await env.DB.prepare("UPDATE orders SET status = 'paid' WHERE id = ?").bind(orderId).run();
+  // Conditional, so a Bakong check and a Telegram approval landing together
+  // can't both "win" (and both send the paid alert).
+  const res = await env.DB.prepare(
+    "UPDATE orders SET status = 'paid' WHERE id = ? AND status IN ('pending_payment', 'slip_uploaded')"
+  ).bind(orderId).run();
+  if (!res.meta.changes) return { ok: false, error: "Order is already paid" };
+  // Separate and forgiving: before migration 0010 the column doesn't exist,
+  // and that must not stop a payment from being approved.
+  try {
+    await env.DB.prepare("UPDATE orders SET paid_via = ? WHERE id = ?").bind(via, orderId).run();
+  } catch { /* pre-0010 schema */ }
   return { ok: true, orderId, status: "paid" };
+}
+
+/* ────────────────────────────────────────────────────────────
+   Automatic payment confirmation — Bakong Open API
+   Each order gets its own KHQR with the exact amount built in (EMVCo /
+   KHQR format, built here). Bakong identifies a payment by the MD5 of that
+   QR string, so asking check_transaction_by_md5 tells us whether *this*
+   order's QR was paid. Money goes straight to BAKONG_ACCOUNT_ID.
+
+   The token allows ~100 requests a day and has no "check many at once", so
+   every request is budgeted: the open pay page asks at most every 20 s
+   (45 s after the first 3 minutes) for 20 minutes, the cron asks at most
+   every 15 minutes for 3 hours, and below BAKONG_RESERVE requests left the
+   page falls back to the slip upload. Env: BAKONG_TOKEN (secret),
+   BAKONG_ACCOUNT_ID (e.g. name@aclb), BAKONG_MERCHANT_NAME (optional).
+   ──────────────────────────────────────────────────────────────────── */
+
+// Self-checkout plans (Super Premium is quoted and arranged on Telegram).
+const PLANS = {
+  essential: { name: "Essential", cents: 2999 },
+  premium: { name: "Premium", cents: 4999 },
+};
+const usd = (cents) => `$${(cents / 100).toFixed(2)}`;
+
+const BAKONG_API = "https://api-bakong.nbc.gov.kh/v1";
+const BAKONG_DAILY_LIMIT = 100;
+const BAKONG_RESERVE = 12;              // left for the cron / tomorrow's first payers
+const KHQR_TTL_MS = 30 * 60 * 1000;     // a QR stays valid for 30 minutes
+const PAGE_CHECK_WINDOW_MS = 20 * 60 * 1000;
+const SWEEP_WINDOW_MS = 3 * 60 * 60 * 1000;
+
+function emvTlv(tag, value) {
+  const v = String(value);
+  return tag + String(v.length).padStart(2, "0") + v;
+}
+
+// CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) — the EMV QR checksum.
+function crc16(str) {
+  let crc = 0xffff;
+  for (let i = 0; i < str.length; i++) {
+    crc ^= str.charCodeAt(i) << 8;
+    for (let b = 0; b < 8; b++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+// An individual-account KHQR (tag 29) with amount, bill number and expiry.
+function buildKhqr({ accountId, name, city, cents, bill, createdMs, expiresMs }) {
+  const ascii = (v, max) => String(v).normalize("NFKD").replace(/[^\x20-\x7E]/g, "").trim().slice(0, max);
+  let qr =
+    emvTlv("00", "01") +
+    emvTlv("01", "12") +                                   // dynamic: one amount, one payment
+    emvTlv("29", emvTlv("00", accountId)) +
+    emvTlv("52", "5999") +
+    emvTlv("53", "840") +                                  // USD
+    emvTlv("54", (cents / 100).toFixed(2)) +
+    emvTlv("58", "KH") +
+    emvTlv("59", ascii(name, 25) || "Weditation") +
+    emvTlv("60", ascii(city, 15) || "Phnom Penh") +
+    emvTlv("62", emvTlv("01", ascii(bill, 25))) +
+    emvTlv("99", emvTlv("00", String(createdMs)) + emvTlv("01", String(expiresMs))) +
+    "6304";
+  return qr + crc16(qr);
+}
+
+async function md5Hex(text) {
+  const buf = await crypto.subtle.digest("MD5", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Bakong's daily limit resets at midnight; count in Cambodia time (UTC+7).
+function bakongDay() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+async function bakongBudgetLeft(env) {
+  const row = await env.DB.prepare("SELECT requests FROM bakong_usage WHERE day = ?").bind(bakongDay()).first();
+  return BAKONG_DAILY_LIMIT - (row ? row.requests : 0);
+}
+
+// One counted request to check_transaction_by_md5. Returns
+// { paid, tx } | { paid: false } | { error }.
+async function bakongCheck(env, ctx, md5) {
+  if (!env.BAKONG_TOKEN) return { error: "not configured" };
+  const day = bakongDay();
+  await env.DB.prepare(
+    "INSERT INTO bakong_usage (day, requests) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET requests = requests + 1"
+  ).bind(day).run();
+  let res, data;
+  try {
+    res = await fetch(`${BAKONG_API}/check_transaction_by_md5`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.BAKONG_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ md5 }),
+    });
+    data = await res.json().catch(() => null);
+  } catch (e) {
+    return { error: String(e) };
+  }
+  if (res.status === 401 || res.status === 403) {
+    // Expired / revoked token: tell the owner once a day, keep slips working.
+    const row = await env.DB.prepare(
+      "UPDATE bakong_usage SET alerted = 1 WHERE day = ? AND alerted = 0"
+    ).bind(day).run();
+    if (row.meta.changes) {
+      notifyTelegram(env, ctx, `⚠️ Bakong refused the API token (HTTP ${res.status}). Automatic payment checks are off — ` +
+        `renew the token on the Bakong API site, then run: npx wrangler secret put BAKONG_TOKEN`);
+    }
+    return { error: `HTTP ${res.status}` };
+  }
+  if (data && data.responseCode === 0 && data.data) return { paid: true, tx: data.data };
+  return { paid: false };
+}
+
+// The order's current QR, making a new one when there is none or it expired.
+async function ensureOrderKhqr(env, order) {
+  const now = Date.now();
+  if (order.khqr && order.khqr_expires > now) return order;
+  const cents = chargeCents(env, order);
+  const createdMs = now, expiresMs = now + KHQR_TTL_MS;
+  const khqr = buildKhqr({
+    accountId: env.BAKONG_ACCOUNT_ID,
+    name: env.BAKONG_MERCHANT_NAME || "Weditation",
+    city: "Phnom Penh",
+    cents,
+    bill: paymentRef(order.id),
+    createdMs, expiresMs,
+  });
+  const md5 = await md5Hex(khqr);
+  await env.DB.prepare(
+    "UPDATE orders SET khqr = ?, khqr_md5 = ?, khqr_created = ?, khqr_expires = ? WHERE id = ?"
+  ).bind(khqr, md5, createdMs, expiresMs, order.id).run();
+  return { ...order, khqr, khqr_md5: md5, khqr_created: createdMs, khqr_expires: expiresMs };
+}
+
+// What the QR charges. BAKONG_TEST_CENTS (set only in .dev.vars, never in
+// wrangler.jsonc) makes a real end-to-end test cost a cent instead.
+function chargeCents(env, order) {
+  const test = parseInt(env.BAKONG_TEST_CENTS, 10);
+  return test > 0 ? test : orderCents(order);
+}
+
+// Older orders have no plan/amount: fall back to Premium.
+function orderCents(order) {
+  if (order.amount_total > 0) return order.amount_total;
+  return PLANS[order.plan] ? PLANS[order.plan].cents : PLANS.premium.cents;
+}
+
+const ORDER_PAY_COLUMNS =
+  "id, status, template_id, phone, email, plan, amount_total, khqr, khqr_md5, khqr_created, khqr_expires, bakong_checks, bakong_last_check";
+
+// GET /api/orders/khqr?order=… — the QR to show on the pay page.
+async function orderKhqr(env, ctx, url) {
+  if (!env.BAKONG_ACCOUNT_ID) return json({ enabled: false });
+  let order = await env.DB.prepare(`SELECT ${ORDER_PAY_COLUMNS} FROM orders WHERE id = ?`)
+    .bind(url.searchParams.get("order") || "").first();
+  if (!order) return json({ error: "Order not found" }, 404);
+  const base = { enabled: !!env.BAKONG_TOKEN, status: order.status, amount: usd(chargeCents(env, order)),
+    plan: PLANS[order.plan] ? PLANS[order.plan].name : null, ref: paymentRef(order.id) };
+  if (!["pending_payment", "slip_uploaded"].includes(order.status)) return json(base);
+  // Before an expired QR is replaced, one last look: a payment made just
+  // before it expired would otherwise only be found through the slip.
+  if (order.khqr && order.khqr_expires <= Date.now() && env.BAKONG_TOKEN) {
+    const r = await checkOrderPayment(env, ctx, order, 0, BAKONG_RESERVE);
+    if (r.paid) return json({ ...base, status: "paid" });
+  }
+  order = await ensureOrderKhqr(env, order);
+  return json({ ...base, qr: order.khqr, expiresAt: order.khqr_expires, account: env.BAKONG_ACCOUNT_ID });
+}
+
+// Asks Bakong about one order if it's due and the budget allows; marks it
+// paid on a match. `minGapMs` is how long since this order's last check.
+async function checkOrderPayment(env, ctx, order, minGapMs, reserve) {
+  const now = Date.now();
+  if (!order.khqr_md5 || !["pending_payment", "slip_uploaded"].includes(order.status)) return { checked: false };
+  if (order.bakong_last_check && now - order.bakong_last_check < minGapMs) return { checked: false };
+  if ((await bakongBudgetLeft(env)) <= reserve) return { checked: false, lowBudget: true };
+  await env.DB.prepare(
+    "UPDATE orders SET bakong_checks = bakong_checks + 1, bakong_last_check = ? WHERE id = ?"
+  ).bind(now, order.id).run();
+  const r = await bakongCheck(env, ctx, order.khqr_md5);
+  if (r.error) return { checked: true, error: r.error };
+  if (!r.paid) return { checked: true, paid: false };
+
+  // The MD5 is unique to this order's QR; still make sure the money went to
+  // our account and covers the price before unlocking the order.
+  const tx = r.tx || {};
+  const want = chargeCents(env, order) / 100;
+  const okAccount = !tx.toAccountId || tx.toAccountId === env.BAKONG_ACCOUNT_ID;
+  const okAmount = tx.amount === undefined || (String(tx.currency || "USD").toUpperCase() === "USD" && Number(tx.amount) + 0.001 >= want);
+  if (!okAccount || !okAmount) {
+    notifyTelegram(env, ctx, `⚠️ Bakong payment for ${order.id} (${paymentRef(order.id)}) doesn't match — ` +
+      `${tx.amount} ${tx.currency} to ${tx.toAccountId}. Please check it by hand.`);
+    return { checked: true, paid: false, mismatch: true };
+  }
+  const res = await markOrderPaid(env, order.id, "bakong");
+  if (res.ok) {
+    try {
+      await env.DB.prepare("UPDATE orders SET bakong_hash = ? WHERE id = ?").bind(String(tx.hash || "").slice(0, 100), order.id).run();
+    } catch { /* ignore */ }
+    notifyTelegram(env, ctx, `💰 Paid automatically (Bakong): ${order.id} (${paymentRef(order.id)})\n` +
+      `${order.template_id}${order.plan ? ` · ${order.plan}` : ""} · ${usd(orderCents(order))}\n` +
+      `From: ${tx.fromAccountId || "—"} · ${order.phone || order.email || ""}`);
+  }
+  return { checked: true, paid: true };
+}
+
+// POST /api/orders/check { orderId, now } — the pay page asks every ~10 s;
+// Bakong is only asked when this order is due. `now: true` (the "I've paid"
+// button) shortens the gap to 10 s.
+async function orderCheck(request, env, ctx) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const order = await env.DB.prepare(`SELECT ${ORDER_PAY_COLUMNS} FROM orders WHERE id = ?`)
+    .bind(String(body.orderId || "")).first();
+  if (!order) return json({ error: "Order not found" }, 404);
+  const pending = ["pending_payment", "slip_uploaded"].includes(order.status);
+  if (!pending || !env.BAKONG_TOKEN || !order.khqr_created) return json({ status: order.status, auto: pending && !!env.BAKONG_TOKEN });
+
+  const age = Date.now() - order.khqr_created;
+  if (age > PAGE_CHECK_WINDOW_MS && !body.now) return json({ status: order.status, auto: false });
+  const gap = body.now ? 10 * 1000 : age < 3 * 60 * 1000 ? 20 * 1000 : 45 * 1000;
+  const r = await checkOrderPayment(env, ctx, order, gap, BAKONG_RESERVE);
+  return json({ status: r.paid ? "paid" : order.status, auto: !r.lowBudget, checked: r.checked });
+}
+
+// Cron: orders whose QR was made in the last 3 hours and are still unpaid,
+// each asked at most every 15 minutes — for customers who closed the page.
+async function bakongSweep(env, ctx) {
+  if (!env.BAKONG_TOKEN) return;
+  const since = Date.now() - SWEEP_WINDOW_MS;
+  let rows;
+  try {
+    ({ results: rows } = await env.DB.prepare(
+      `SELECT ${ORDER_PAY_COLUMNS} FROM orders WHERE status IN ('pending_payment', 'slip_uploaded') AND khqr_created > ? ORDER BY khqr_created DESC LIMIT 10`
+    ).bind(since).all());
+  } catch {
+    return; // migration 0010 not applied yet
+  }
+  for (const order of rows) {
+    await checkOrderPayment(env, ctx, order, 14 * 60 * 1000, 4);
+  }
 }
 
 // Reject a slip → back to 'pending_payment' so the customer can re-pay / re-upload.
@@ -1698,6 +1969,11 @@ async function myInvitePost(request, env, ctx, url) {
   fields.rsvpParts = body.rsvpParts !== false;
   // Telegram alerts to the couple for each RSVP / wish; on unless switched off.
   fields.tgNotify = body.tgNotify !== false;
+  // Gift section: the name under the couple's KHQR, and whether guests may
+  // tell the couple what they sent (the gift ledger). The QR image itself is
+  // an upload slot ("khqr").
+  fields.khqrName = String(body.khqrName || "").trim().slice(0, 80);
+  fields.giftReport = body.giftReport !== false;
 
   await updateInviteConfig(env, invite, fields);
   await env.DB.prepare("UPDATE orders SET intake_json = ? WHERE id = ?")
@@ -1733,7 +2009,7 @@ async function myInvitePhotoUpload(request, env, url) {
   const slot = String(form.get("slot") || "");
   const file = form.get("file");
   if (!(file instanceof File)) return json({ error: "No file uploaded" }, 400);
-  if (!["hero", "story", "groom", "bride", "anime", "groomnow", "bridenow", "music"].includes(slot) &&
+  if (!["hero", "story", "groom", "bride", "anime", "groomnow", "bridenow", "music", "khqr"].includes(slot) &&
       !PHOTO_LISTS[slot]) {
     return json({ error: "Unknown upload slot" }, 400);
   }
@@ -1779,6 +2055,7 @@ async function myInvitePhotoUpload(request, env, url) {
     hero: "heroImage", story: "storyImage", music: "musicUrl",
     groom: "groomImage", bride: "brideImage", anime: "animeImage",
     groomnow: "groomNowImage", bridenow: "brideNowImage",
+    khqr: "khqrImage",
   };
   let key;
 
@@ -1908,7 +2185,7 @@ async function myInvitePhotoDelete(request, env, url) {
   const owned = [
     config.heroImage, config.storyImage, config.musicUrl,
     config.groomImage, config.brideImage, config.animeImage,
-    config.groomNowImage, config.brideNowImage,
+    config.groomNowImage, config.brideNowImage, config.khqrImage,
   ].concat(Array.isArray(config.gallery) ? config.gallery : [],
     Array.isArray(config.preWedding) ? config.preWedding : []);
   if (!key || !owned.includes(photoUrl)) return json({ error: "Invalid photo" }, 400);
@@ -1929,6 +2206,8 @@ async function myInvitePhotoDelete(request, env, url) {
     delete config.groomNowImage;
   } else if (config.brideNowImage === photoUrl) {
     delete config.brideNowImage;
+  } else if (config.khqrImage === photoUrl) {
+    delete config.khqrImage;
   } else if (Array.isArray(config.preWedding) && config.preWedding.includes(photoUrl)) {
     config.preWedding = config.preWedding.filter((u) => u !== photoUrl);
   } else if (Array.isArray(config.gallery)) {
@@ -2035,6 +2314,128 @@ async function dashRsvpDelete(request, env) {
   const res = await env.DB.prepare("DELETE FROM rsvps WHERE id = ? AND slug = ?").bind(id, slug).run();
   if (!res.meta.changes) return json({ error: "That reply was already removed." }, 404);
   return json({ ok: true });
+}
+
+/* ────────────────────────────────────────────────────────────
+   Gift ledger (ចំណងដៃ)
+   Guests send money straight to the couple's own KHQR — it never passes
+   through us — and may then say what they sent. The couple (or family at
+   the gift table) adds cash envelopes from the dashboard and ticks off
+   each entry once they've checked it. Amounts are private to the couple:
+   nothing here is ever shown on the invitation.
+   ──────────────────────────────────────────────────────────────────── */
+
+const GIFT_CURRENCIES = { USD: 2, KHR: 0 }; // currency → decimals kept
+const GIFT_METHODS = { khqr: "KHQR", cash: "Cash", other: "Other" };
+
+// The amount as a positive number in the currency's precision, or null.
+function giftAmount(value, currency) {
+  const n = Number(String(value ?? "").replace(/[,\s៛$]/g, ""));
+  if (!Number.isFinite(n) || n <= 0 || n > 1e9) return null;
+  const f = 10 ** GIFT_CURRENCIES[currency];
+  return Math.round(n * f) / f;
+}
+
+function formatGift(amount, currency) {
+  return currency === "KHR"
+    ? `${Math.round(amount).toLocaleString("en-US")} ៛`
+    : `$${Number(amount).toLocaleString("en-US", {
+      minimumFractionDigits: Number.isInteger(Number(amount)) ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
+// POST /api/gift — a guest reports a gift: { slug, guestCode, name, amount,
+// currency, note }. From a personal link the name comes from the guest list.
+async function handleGift(request, env, ctx) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const slug = String(body.slug || "");
+  const invite = await getInvite(env, slug);
+  if (!invite) return json({ error: "Unknown invitation" }, 404);
+  const config = JSON.parse(invite.config_json);
+  if (!config.khqrImage || config.giftReport === false) return json({ error: "Gifts are not open" }, 400);
+  if (await overLimit(env, `gift:${clientIp(request)}`, 10, 3600)) {
+    return json({ error: "Too many tries — please wait a little." }, 429);
+  }
+
+  const currency = GIFT_CURRENCIES[body.currency] !== undefined ? body.currency : "USD";
+  const amount = giftAmount(body.amount, currency);
+  if (!amount) return json({ error: "Please enter the amount" }, 400);
+  const guest = await guestByCode(env, slug, body.guestCode);
+  const name = guest
+    ? `${guest.prefix ? guest.prefix + " " : ""}${guest.name_en}`
+    : String(body.name || "").trim().slice(0, 120);
+  if (!name) return json({ error: "Name required" }, 400);
+  const note = String(body.note || "").trim().slice(0, 500) || null;
+
+  await env.DB.prepare(
+    "INSERT INTO gifts (slug, guest_code, name, amount, currency, method, note, source) VALUES (?, ?, ?, ?, ?, 'khqr', ?, 'guest')"
+  ).bind(slug, guest ? guest.code : null, name, amount, currency, note).run();
+
+  notifyCouple(env, ctx, invite,
+    `🎁 New gift · ចំណងដៃថ្មី\n\n${name} — ${formatGift(amount, currency)} by KHQR` +
+    (note ? `\n“${note.slice(0, 300)}”` : "") +
+    `\n\nPlease check it in your bank app, then tick it in your dashboard.` +
+    `\nសូមពិនិត្យក្នុងកម្មវិធីធនាគារ រួចគូសបញ្ជាក់ក្នុងផ្ទាំងគ្រប់គ្រង។`);
+  return json({ ok: true });
+}
+
+// POST /api/dash/gift (X-Dash-Key) — the couple's ledger edits:
+//   { slug, action: "add", name, amount, currency, method, note }
+//   { slug, action: "confirm", id, confirmed }
+//   { slug, action: "delete", id }
+async function dashGift(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const slug = String(body.slug || "");
+  const invite = await getInvite(env, slug);
+  const key = request.headers.get("X-Dash-Key") || "";
+  if (!invite || !key || key !== invite.dash_key) return json({ error: "Unauthorized" }, 401);
+
+  if (body.action === "add") {
+    const currency = GIFT_CURRENCIES[body.currency] !== undefined ? body.currency : "USD";
+    const amount = giftAmount(body.amount, currency);
+    let name = String(body.name || "").trim().slice(0, 120);
+    if (!name) return json({ error: "Who gave it?" }, 400);
+    if (!amount) return json({ error: "Please enter the amount" }, 400);
+    const method = GIFT_METHODS[body.method] ? body.method : "cash";
+    const note = String(body.note || "").trim().slice(0, 500) || null;
+    // Match a guest-list name so the entry links to that guest.
+    const guest = await env.DB.prepare(
+      "SELECT code, prefix, name_en FROM guests WHERE slug = ? AND lower(name_en) = lower(?) LIMIT 1"
+    ).bind(slug, name).first();
+    if (guest) name = `${guest.prefix ? guest.prefix + " " : ""}${guest.name_en}`;
+    await env.DB.prepare(
+      "INSERT INTO gifts (slug, guest_code, name, amount, currency, method, note, source, confirmed) VALUES (?, ?, ?, ?, ?, ?, ?, 'couple', 1)"
+    ).bind(slug, guest ? guest.code : null, name, amount, currency, method, note).run();
+    return json({ ok: true });
+  }
+
+  const id = parseInt(body.id, 10);
+  if (!id) return json({ error: "Which gift?" }, 400);
+  let res;
+  if (body.action === "confirm") {
+    res = await env.DB.prepare("UPDATE gifts SET confirmed = ? WHERE id = ? AND slug = ?")
+      .bind(body.confirmed ? 1 : 0, id, slug).run();
+  } else if (body.action === "delete") {
+    res = await env.DB.prepare("DELETE FROM gifts WHERE id = ? AND slug = ?").bind(id, slug).run();
+  } else {
+    return json({ error: "Unknown action" }, 400);
+  }
+  if (!res.meta.changes) return json({ error: "That entry was already removed." }, 404);
+  return json({ ok: true });
+}
+
+// The ledger for the dashboard; empty when the gifts table isn't migrated yet
+// (a missing table must not take the couple's RSVPs down with it).
+async function listGifts(env, slug) {
+  try {
+    const { results } = await env.DB.prepare(
+      "SELECT id, guest_code, name, amount, currency, method, note, source, confirmed, created_at FROM gifts WHERE slug = ? ORDER BY id DESC"
+    ).bind(slug).all();
+    return results;
+  } catch {
+    return [];
+  }
 }
 
 // Couples add their own guest list from the dashboard (X-Dash-Key auth).
@@ -2307,9 +2708,10 @@ async function handleAdmin(request, env, url) {
    ──────────────────────────────────────────────────────────── */
 
 async function serveDashboard(request, env, url) {
-  const match = url.pathname.match(/^\/dash\/([a-z0-9-]+)(\/rsvps\.csv)?$/);
+  const match = url.pathname.match(/^\/dash\/([a-z0-9-]+)(?:\/(rsvps|gifts)\.csv)?$/);
   if (!match) return new Response("Not found", { status: 404 });
-  const [, slug, wantsCsv] = match;
+  const [, slug, csvKind] = match;
+  const wantsCsv = csvKind === "rsvps";
 
   const invite = await getInvite(env, slug);
   const key = url.searchParams.get("key") || "";
@@ -2321,12 +2723,30 @@ async function serveDashboard(request, env, url) {
   // here, and a dashboard that 500s because a migration hasn't been applied
   // yet would cost the couple their RSVPs, guest links and wishes over a
   // number. Everything else is load-bearing and is allowed to fail loudly.
-  const [{ results: rsvps }, { results: wishes }, { results: guests }, totalViews] = await Promise.all([
+  const [{ results: rsvps }, { results: wishes }, { results: guests }, totalViews, gifts] = await Promise.all([
     env.DB.prepare("SELECT id, name, status, attending, party_size, part, message, guest_code, created_at, updated_at FROM rsvps WHERE slug = ? ORDER BY COALESCE(updated_at, created_at) DESC").bind(slug).all(),
     env.DB.prepare("SELECT id, who, message, created_at FROM wishes WHERE slug = ? ORDER BY id DESC LIMIT 200").bind(slug).all(),
     env.DB.prepare("SELECT code, prefix, name_en, name_km, name_slug FROM guests WHERE slug = ? ORDER BY name_en").bind(slug).all(),
     totalVisits(env, slug),
+    listGifts(env, slug),
   ]);
+
+  if (csvKind === "gifts") {
+    const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = ["name,amount,currency,method,checked,added_by,note,date"];
+    for (const g of gifts) {
+      lines.push([csvEsc(g.name), g.amount, g.currency, GIFT_METHODS[g.method] || g.method,
+        g.confirmed ? "yes" : "no", g.source === "guest" ? "guest" : "you",
+        csvEsc(g.note), g.created_at].join(","));
+    }
+    // BOM so Excel opens the Khmer names as UTF-8.
+    return new Response("\ufeff" + lines.join("\n"), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${slug}-gifts.csv"`,
+      },
+    });
+  }
 
   // Rows from before the three-answer RSVP have no status; read `attending`.
   for (const r of rsvps) r.status = r.status || (r.attending ? "yes" : "no");
@@ -2386,6 +2806,23 @@ async function serveDashboard(request, env, url) {
   const notRepliedList = notReplied.map((g) =>
     `<li>${g.prefix ? `${esc(g.prefix)} ` : ""}${esc(g.name_en)}</li>`).join("");
 
+  // Gift ledger totals: per currency, and the part not yet ticked off.
+  const giftTotal = (cur, onlyChecked) => gifts
+    .filter((g) => g.currency === cur && (!onlyChecked || g.confirmed))
+    .reduce((n, g) => n + Number(g.amount), 0);
+  const usdTotal = giftTotal("USD"), khrTotal = giftTotal("KHR");
+  const toCheck = gifts.filter((g) => !g.confirmed).length;
+  const giftRows = gifts.map((g) => `
+      <tr class="${g.confirmed ? "" : "unchecked"}" data-id="${Number(g.id)}">
+        <td>${esc(g.name)}${g.note ? `<div class="dim">“${esc(g.note)}”</div>` : ""}</td>
+        <td class="amt">${esc(formatGift(g.amount, g.currency))}</td>
+        <td>${GIFT_METHODS[g.method] || esc(g.method)}<div class="dim">${g.source === "guest" ? "told by guest" : "added by you"}</div></td>
+        <td><label class="chk"><input type="checkbox" class="gift-ok"${g.confirmed ? " checked" : ""}> Checked</label></td>
+        <td class="dim"><span class="when" data-at="${esc(g.created_at)}"></span></td>
+        <td><button class="gift-del" type="button">Delete</button></td>
+      </tr>`).join("");
+  const guestNameOptions = guests.map((g) => `<option value="${esc(g.name_en)}">`).join("");
+
   const wishItems = wishes.map((w) => `
       <div class="wish" data-id="${Number(w.id)}"><button class="wish-del" type="button">Delete · លុប</button>
         <p>${esc(w.message)}</p><div class="who">— ${esc(w.who)} · <span class="when" data-at="${esc(w.created_at)}"></span></div></div>`).join("");
@@ -2415,8 +2852,8 @@ async function serveDashboard(request, env, url) {
   th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);background:#fafcfe;}
   tr.no td{opacity:.6;}
   tr.maybe td{background:#fffaf0;}
-  .rsvp-del{padding:4px 10px;font-size:11px;color:#b4483c;border-color:#e3b7b0;}
-  .rsvp-del:hover{background:#b4483c;color:#fff;}
+  .rsvp-del,.gift-del{padding:4px 10px;font-size:11px;color:#b4483c;border-color:#e3b7b0;}
+  .rsvp-del:hover,.gift-del:hover{background:#b4483c;color:#fff;}
   .pending{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;}
   .pending summary{cursor:pointer;color:var(--sub);}
   .pending ul{margin:10px 0 0;padding-left:20px;columns:2;font-size:14px;}
@@ -2434,6 +2871,13 @@ async function serveDashboard(request, env, url) {
   .wish .wish-del:disabled{opacity:.5;}
   .empty{color:var(--sub);font-style:italic;}
   .scroll{overflow-x:auto;}
+  .gift-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;}
+  .gift-add input,.gift-add select{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);}
+  .gift-add input[name=name]{flex:1 1 170px;}.gift-add input[name=amount]{width:110px;}.gift-add input[name=note]{flex:1 1 150px;}
+  .gift-add button{padding:7px 16px;}
+  td.amt{font-weight:500;white-space:nowrap;}
+  tr.unchecked td{background:#fffaf0;}
+  .chk{display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer;}
 </style></head><body><div class="wrap">
   <h1>${esc(config.coupleA)} &amp; ${esc(config.coupleB)}</h1>
   <div class="sub">${esc(config.dateDisplay || config.dateISO || "")} · ${esc(config.venueName || "")}</div>
@@ -2448,6 +2892,7 @@ async function serveDashboard(request, env, url) {
     <div class="tile"><div class="n">${declined.length}</div><div class="l">Can't come</div></div>
     ${guests.length ? `<div class="tile"><div class="n">${notReplied.length}</div><div class="l">Not replied</div></div>` : ""}
     <div class="tile"><div class="n">${wishes.length}</div><div class="l">Wishes</div></div>
+    ${gifts.length ? `<div class="tile"><div class="n">${gifts.length}</div><div class="l">Gifts</div></div>` : ""}
   </div>
 
   <h2>Share your invitation</h2>
@@ -2483,6 +2928,29 @@ async function serveDashboard(request, env, url) {
   </div>
   <div class="scroll" style="margin-top:14px">
   ${guests.length ? `<table><tr><th>Guest</th><th>Link</th><th></th></tr>${guestRows}</table>` : `<p class="empty">No personalized links yet — upload your guest list above.</p>`}
+  </div>
+
+  <h2 id="gifts">Gift ledger · បញ្ជីចំណងដៃ (${gifts.length})${gifts.length ? ` — <a href="/dash/${esc(slug)}/gifts.csv?key=${esc(key)}">export CSV</a>` : ""}</h2>
+  <p style="color:var(--sub);font-size:13px;line-height:1.6;margin:-6px 0 14px">Only you can see this. Gifts sent by KHQR go straight to your own account —
+    guests who tell you what they sent appear here automatically; check each one against your bank app.
+    Add cash envelopes yourself below. <span class="km">មានតែអ្នកទេដែលមើលឃើញបញ្ជីនេះ។</span></p>
+  <div class="tiles">
+    <div class="tile"><div class="n">${esc(formatGift(usdTotal, "USD"))}</div><div class="l">Total USD</div></div>
+    <div class="tile"><div class="n">${esc(formatGift(khrTotal, "KHR"))}</div><div class="l">Total Riel</div></div>
+    <div class="tile"><div class="n">${toCheck}</div><div class="l">To check</div></div>
+  </div>
+  <form class="gift-add" id="giftAdd">
+    <input name="name" list="giftGuests" placeholder="Name · ឈ្មោះ" required maxlength="120">
+    <datalist id="giftGuests">${guestNameOptions}</datalist>
+    <input name="amount" inputmode="decimal" placeholder="Amount · ចំនួន" required>
+    <select name="currency"><option>USD</option><option value="KHR">KHR ៛</option></select>
+    <select name="method"><option value="cash">Cash · សាច់ប្រាក់</option><option value="khqr">KHQR</option><option value="other">Other</option></select>
+    <input name="note" placeholder="Note (optional)" maxlength="500">
+    <button type="submit">+ Add gift</button>
+    <span class="dim" id="giftMsg"></span>
+  </form>
+  <div class="scroll" style="margin-top:12px">
+  ${gifts.length ? `<table><tr><th>From</th><th>Amount</th><th>How</th><th></th><th>When</th><th></th></tr>${giftRows}</table>` : `<p class="empty">No gifts recorded yet.</p>`}
   </div>
 
   <h2>Wishes (${wishes.length})</h2>
@@ -2536,6 +3004,46 @@ async function serveDashboard(request, env, url) {
         if (!res.ok) throw new Error(res.d.error || 'Could not delete');
         row.remove();
       })
+      .catch(function (err) { del.disabled = false; alert(err.message); });
+  });
+
+  // Gift ledger: add / tick off / delete.
+  function giftCall(payload) {
+    payload.slug = slug;
+    return fetch('/api/dash/gift', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Dash-Key': dashKey },
+      body: JSON.stringify(payload),
+    }).then(function (r) { return r.json().then(function (d) {
+      if (!r.ok) throw new Error(d.error || 'Something went wrong');
+      return d;
+    }); });
+  }
+  function reloadAtGifts() { location.hash = 'gifts'; location.reload(); }
+  document.getElementById('giftAdd').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, giftMsg = document.getElementById('giftMsg');
+    var sub = f.querySelector('button'); sub.disabled = true; giftMsg.textContent = 'Saving…';
+    giftCall({ action: 'add', name: f.elements.namedItem('name').value, amount: f.amount.value,
+      currency: f.currency.value, method: f.method.value, note: f.note.value })
+      .then(reloadAtGifts)
+      .catch(function (err) { sub.disabled = false; giftMsg.textContent = err.message; });
+  });
+  document.addEventListener('change', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('gift-ok')) return;
+    var box = e.target, tr = box.closest('tr');
+    box.disabled = true;
+    giftCall({ action: 'confirm', id: Number(tr.dataset.id), confirmed: box.checked })
+      .then(reloadAtGifts)
+      .catch(function (err) { box.disabled = false; box.checked = !box.checked; alert(err.message); });
+  });
+  document.addEventListener('click', function (e) {
+    var del = e.target.closest && e.target.closest('.gift-del');
+    if (!del) return;
+    if (!confirm('Delete this gift from your ledger? It cannot be undone. — លុបចំណងដៃនេះមែនទេ?')) return;
+    del.disabled = true;
+    giftCall({ action: 'delete', id: Number(del.closest('tr').dataset.id) })
+      .then(reloadAtGifts)
       .catch(function (err) { del.disabled = false; alert(err.message); });
   });
 

@@ -376,23 +376,23 @@
     <label>Font style · ពុម្ពអក្សរ</label>
     <div class="font-swatches" id="fontSwatches">
       <button type="button" class="font-swatch active" data-font="classic">
-        <span class="font-sample" style="font-family:'Cormorant Garamond',serif">Sovatha &amp; Yousa</span>
+        <span class="font-sample" style="font-family:'Cormorant Garamond',serif">Groom &amp; Bride</span>
         <span class="font-label">Classic — default</span>
       </button>
       <button type="button" class="font-swatch" data-font="romantic">
-        <span class="font-sample" style="font-family:'Great Vibes',cursive">Sovatha &amp; Yousa</span>
+        <span class="font-sample" style="font-family:'Great Vibes',cursive">Groom &amp; Bride</span>
         <span class="font-label">Romantic</span>
       </button>
       <button type="button" class="font-swatch" data-font="modern">
-        <span class="font-sample" style="font-family:'Playfair Display',serif">Sovatha &amp; Yousa</span>
+        <span class="font-sample" style="font-family:'Playfair Display',serif">Groom &amp; Bride</span>
         <span class="font-label">Modern</span>
       </button>
       <button type="button" class="font-swatch" data-font="royal">
-        <span class="font-sample" style="font-family:'Cinzel',serif">Sovatha &amp; Yousa</span>
+        <span class="font-sample" style="font-family:'Cinzel',serif">Groom &amp; Bride</span>
         <span class="font-label">Royal</span>
       </button>
       <button type="button" class="font-swatch" data-font="minimal">
-        <span class="font-sample" style="font-family:'Montserrat',sans-serif">Sovatha &amp; Yousa</span>
+        <span class="font-sample" style="font-family:'Montserrat',sans-serif">Groom &amp; Bride</span>
         <span class="font-label">Minimal</span>
       </button>
     </div>
@@ -457,6 +457,29 @@
       <input type="checkbox" id="tgNotify" checked>
       <span>Send me a Telegram message for every new RSVP and wish
         <span class="km">ផ្ញើសារ Telegram មកខ្ញុំ រាល់ពេលមានការឆ្លើយតប ឬពាក្យជូនពរថ្មី</span></span>
+    </label>
+
+    <h2 class="design-h">Wedding gift · ចំណងដៃ</h2>
+    <p class="design-sub">Add your own KHQR and guests can send a gift straight to your account — the money never passes through Weditation.
+      Take a screenshot of the KHQR in your banking app (ABA, ACLEDA, Wing, Bakong…) and upload it here. Leave it empty to hide the gift section.
+      <span class="km">ថតរូប KHQR ពីកម្មវិធីធនាគាររបស់អ្នក រួចបញ្ចូលនៅទីនេះ។ ប្រាក់ចូលគណនីអ្នកផ្ទាល់។</span></p>
+    <div class="photo-hero">
+      <img id="khqrImg" hidden style="max-width:220px;margin:0 auto;display:block">
+      <div class="photo-empty" id="khqrEmpty">No KHQR yet — the gift section is hidden.</div>
+      <div class="photo-actions">
+        <label class="sched-btn photo-upload-btn">Upload KHQR
+          <input type="file" id="khqrInput" accept="image/*" hidden>
+        </label>
+        <button type="button" class="sched-btn" id="khqrRemove" hidden>Remove</button>
+      </div>
+      <div class="photo-status" id="khqrStatus"></div>
+    </div>
+    <label>Name under the QR<input name="khqrName" maxlength="80"
+      placeholder="e.g. Account name · ABA"></label>
+    <label class="check-row">
+      <input type="checkbox" id="giftReport" checked>
+      <span>Let guests tell us what they sent — it goes into our private gift ledger (dashboard), and we get a Telegram message
+        <span class="km">ឲ្យភ្ញៀវប្រាប់ពីចំណងដៃដែលបានផ្ញើ — ចូលក្នុងបញ្ជីចំណងដៃឯកជនរបស់យើង</span></span>
     </label>
 
     <h2 class="design-h">Our Story · រឿងរបស់យើង</h2>
@@ -780,6 +803,7 @@
   var groomnowPhotoUrl = '';
   var bridenowPhotoUrl = '';
   var musicUrl = '';
+  var khqrUrl = '';
   var galleryPhotos = [];
   var galleryCaptions = {};
   var preWeddingPhotos = [];
@@ -1432,6 +1456,34 @@
     });
   });
 
+  function renderKhqrBox() {
+    var img = document.getElementById('khqrImg');
+    img.src = khqrUrl || '';
+    img.hidden = !khqrUrl;
+    document.getElementById('khqrEmpty').hidden = !!khqrUrl;
+    document.getElementById('khqrRemove').hidden = !khqrUrl;
+  }
+
+  // The KHQR goes up as-is: no crop, no re-compression that could blur the code.
+  document.getElementById('khqrInput').addEventListener('change', function () {
+    var file = this.files[0];
+    this.value = '';
+    if (!file) return;
+    uploadPhotoRaw('khqr', file, document.getElementById('khqrStatus')).then(function (d) {
+      if (!d) return;
+      khqrUrl = d.url;
+      renderKhqrBox();
+    });
+  });
+
+  document.getElementById('khqrRemove').addEventListener('click', function () {
+    if (!khqrUrl) return;
+    deletePhoto(khqrUrl).then(function () {
+      khqrUrl = '';
+      renderKhqrBox();
+    });
+  });
+
   document.getElementById('musicInput').addEventListener('change', function () {
     var file = this.files[0];
     this.value = '';
@@ -1690,6 +1742,8 @@
       form.elements.dressCodeKm.value = c.dressCodeKm || '';
       document.getElementById('rsvpParts').checked = c.rsvpParts !== false;
       document.getElementById('tgNotify').checked = c.tgNotify !== false;
+      document.getElementById('giftReport').checked = c.giftReport !== false;
+      form.elements.khqrName.value = c.khqrName || '';
       document.getElementById('heroSimple').checked = style.heroDecor === 'simple';
 
       if (scheduleEditor) {
@@ -1728,6 +1782,8 @@
       groomnowPhotoUrl = c.groomNowImage || '';
       bridenowPhotoUrl = c.brideNowImage || '';
       musicUrl = c.musicUrl || '';
+      khqrUrl = c.khqrImage || '';
+      renderKhqrBox();
       galleryPhotos = Array.isArray(c.gallery) ? c.gallery.slice() : [];
       galleryCaptions = (c.galleryCaptions && typeof c.galleryCaptions === 'object') ? c.galleryCaptions : {};
       preWeddingPhotos = Array.isArray(c.preWedding) ? c.preWedding.slice() : [];
@@ -1816,6 +1872,7 @@
     data.galleryCaptions = galleryCaptions;
     data.rsvpParts = document.getElementById('rsvpParts').checked;
     data.tgNotify = document.getElementById('tgNotify').checked;
+    data.giftReport = document.getElementById('giftReport').checked;
     fetch('/api/my-invite', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
