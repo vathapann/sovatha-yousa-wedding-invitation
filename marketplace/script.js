@@ -10,6 +10,7 @@ const UI_TEXT = {
   preview: { en: "Preview", km: "មើលសាកល្បង" },
   contact: { en: "Contact us", km: "ទាក់ទងមកយើង" },
   order: { en: "Order this design", km: "កុម្ម៉ង់គំរូនេះ" },
+  orderShort: { en: "Order now", km: "កុម្ម៉ង់ឥឡូវ" },
   ask: { en: "Questions? Chat with us on Telegram", km: "មានសំណួរ? ជជែកជាមួយយើងតាម Telegram" },
   fullscreen: { en: "Open full screen", km: "បើកពេញអេក្រង់" },
   tapHint: { en: "Scroll and tap — it works like the real invitation", km: "អូស និងចុច — ដូចធៀបពិតៗ" },
@@ -83,7 +84,7 @@ function renderCatalog() {
         <div class="tags">${tags}</div>
         <div class="card-actions">
           <button class="preview-btn" type="button">${t("preview")}</button>
-          <a class="buy-btn" href="https://t.me/weditation_support" target="_blank" rel="noopener">${t("contact")}</a>
+          <a class="buy-btn" href="/checkout.html?template=${encodeURIComponent(tpl.id)}&plan=premium">${t("orderShort")}</a>
         </div>
       </div>
     `;
