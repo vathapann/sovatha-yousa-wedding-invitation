@@ -441,6 +441,14 @@
         <span class="km">ទំព័រមុខសាមញ្ញ — លាក់ស៊ុម ផ្កា និងរូបគំនូរ</span></span>
     </label>
 
+    <h2 class="design-h">Invitation type · ប្រភេទធៀប</h2>
+    <p class="design-sub">An engagement invitation uses the same design, with the wording changed to engagement throughout.
+      Takes effect when you save. <span class="km">ធៀបភ្ជាប់ពាក្យប្រើរចនាដដែល ដោយប្តូរពាក្យទៅជាភ្ជាប់ពាក្យ។</span></p>
+    <label class="check-row"><input type="radio" name="eventType" value="wedding" checked>
+      <span>Wedding <span class="km">អាពាហ៍ពិពាហ៍</span></span></label>
+    <label class="check-row"><input type="radio" name="eventType" value="engagement">
+      <span>Engagement <span class="km">ភ្ជាប់ពាក្យ</span></span></label>
+
     <h2 class="design-h">Dress code &amp; RSVP · ការស្លៀកពាក់ និងការឆ្លើយតប</h2>
     <p class="design-sub">Leave the dress code empty to keep the template&rsquo;s own suggestion and colour palette.
       <span class="km">ទុកឲ្យទទេ ដើម្បីប្រើការណែនាំរបស់គំរូ។</span></p>
@@ -1743,6 +1751,8 @@
       document.getElementById('rsvpParts').checked = c.rsvpParts !== false;
       document.getElementById('tgNotify').checked = c.tgNotify !== false;
       document.getElementById('giftReport').checked = c.giftReport !== false;
+      var evt = form.querySelector('input[name=eventType][value="' + (c.eventType === 'engagement' ? 'engagement' : 'wedding') + '"]');
+      if (evt) evt.checked = true;
       form.elements.khqrName.value = c.khqrName || '';
       document.getElementById('heroSimple').checked = style.heroDecor === 'simple';
 

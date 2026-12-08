@@ -28,7 +28,7 @@
       '<a href="/#templates" class="nav-link">Templates</a>' +
       '<a href="/#features" class="nav-link">Features</a>' +
       '<a href="/#reviews" class="nav-link" hidden>Reviews</a>' + // until real reviews exist
-      '<a href="/#offer" class="nav-link">What We Offer</a>' +
+      '<a href="/#compare" class="nav-link">Why Us</a>' +
       '</div>' +
       '<div class="topbar-actions">' +
       '<a class="my-btn" href="/my.html">My Invitation</a>' +

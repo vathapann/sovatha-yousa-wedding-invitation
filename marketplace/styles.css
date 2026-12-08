@@ -1012,7 +1012,8 @@ html.pv-open body {
 .tour-section,
 .past-section {
   scroll-margin-top: 80px;
-  padding: 64px 24px;
+  /* First section under the header now: sit close to it. */
+  padding: 8px 24px 64px;
   max-width: 1080px;
   margin: 0 auto;
   text-align: center;
@@ -1859,6 +1860,34 @@ body.km .tour-copy h3 {
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
+/* Placeholder cards shown until showcase.json arrives. */
+.past-skel {
+  pointer-events: none;
+}
+
+.past-skel .past-stage {
+  background: linear-gradient(100deg, #f3ebe5 30%, #faf5f1 50%, #f3ebe5 70%);
+  background-size: 200% 100%;
+  animation: past-shimmer 1.4s linear infinite;
+}
+
+.skel-line {
+  display: block;
+  height: 12px;
+  width: 70%;
+  border-radius: 6px;
+  background: #f1e8e2;
+}
+
+.skel-line.short {
+  width: 45%;
+  margin-top: 6px;
+}
+
+@keyframes past-shimmer {
+  to { background-position: -200% 0; }
+}
+
 .past-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow);
@@ -1942,9 +1971,12 @@ body.km .tour-copy h3 {
 }
 
 @media (max-width: 640px) {
-  .tour-section,
-  .past-section {
+  .tour-section {
     padding: 44px 16px;
+  }
+
+  .past-section {
+    padding: 4px 16px 44px;
   }
 
   .tour {
@@ -2366,6 +2398,53 @@ body.km .review-quote {
   font-size: 2.1rem;
   font-weight: 600;
   margin: 0 0 40px;
+}
+
+/* "What We Offer" now introduces the comparison. */
+.compare-section .offer-copy {
+  margin: -22px auto 36px;
+}
+
+/* Old #offer links land on the combined section. */
+.anchor-alias {
+  display: block;
+  position: relative;
+  top: -80px;
+}
+
+/* Wedding / Engagement switch above the template search. */
+.event-toggle {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 18px;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.event-btn {
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--sub);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+
+.event-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Search + category chips, now inside the Templates section. */
+.template-filters {
+  padding: 6px 24px 26px;
 }
 
 .compare-scroll {

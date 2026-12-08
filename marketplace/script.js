@@ -30,6 +30,14 @@ let currentLang = localStorage.getItem("lang") || "en";
 let allTemplates = [];
 let activeTag = "all";
 let searchTerm = "";
+// "wedding" | "engagement": same designs, the engagement wording swapped in
+// by the Worker (?event=engagement on previews, eventType at checkout).
+let eventMode = "wedding";
+const withEvent = (url) =>
+  eventMode === "wedding" ? url : `${url}${url.includes("?") ? "&" : "?"}event=${eventMode}`;
+const orderUrl = (tpl) =>
+  `/checkout.html?template=${encodeURIComponent(tpl.id)}&plan=premium` +
+  (eventMode === "wedding" ? "" : `&event=${eventMode}`);
 const PAGE_SIZE = 6;
 let currentPage = 1;
 
@@ -77,14 +85,14 @@ function renderCatalog() {
     const tags = (tpl.tags || []).filter((tag) => tag !== "khmer-classic").slice(0, 3).map((tag) => `<span class="tag">${esc(tag)}</span>`).join("");
     card.innerHTML = `
       <button class="card-stage" type="button" aria-label="${t("preview")}: ${esc(tpl.name)}">
-        <span class="phone"><span class="phone-screen" data-src="${esc(tpl.previewUrl)}"></span></span>
+        <span class="phone"><span class="phone-screen" data-src="${esc(withEvent(tpl.previewUrl))}"></span></span>
       </button>
       <div class="card-body">
         <h2>${esc(tpl.name)}</h2>
         <div class="tags">${tags}</div>
         <div class="card-actions">
           <button class="preview-btn" type="button">${t("preview")}</button>
-          <a class="buy-btn" href="/checkout.html?template=${encodeURIComponent(tpl.id)}&plan=premium">${t("orderShort")}</a>
+          <a class="buy-btn" href="${esc(orderUrl(tpl))}">${t("orderShort")}</a>
         </div>
       </div>
     `;
@@ -207,7 +215,7 @@ function showPreview() {
   const tpl = previewList[previewIndex];
   const modal = document.getElementById("pvModal") || buildPreviewModal();
   const desc = currentLang === "km" ? tpl.descriptionKm || tpl.description : tpl.description;
-  document.getElementById("pvFrame").src = tpl.previewUrl;
+  document.getElementById("pvFrame").src = withEvent(tpl.previewUrl);
   document.getElementById("pvName").textContent = tpl.name;
   document.getElementById("pvPrice").textContent = planPrices();
   document.getElementById("pvDesc").textContent = desc;
@@ -216,11 +224,11 @@ function showPreview() {
   // Self-checkout with Premium preselected (Essential is one tap away there);
   // Telegram stays for questions and the done-for-you Super Premium.
   const order = document.getElementById("pvOrder");
-  order.href = `/checkout.html?template=${encodeURIComponent(tpl.id)}&plan=premium`;
+  order.href = orderUrl(tpl);
   order.textContent = t("order");
   document.getElementById("pvContact").textContent = t("ask");
   const full = document.getElementById("pvFull");
-  full.href = tpl.previewUrl;
+  full.href = withEvent(tpl.previewUrl);
   full.textContent = t("fullscreen");
   modal.querySelector(".pv-close").setAttribute("aria-label", t("close"));
   modal.style.setProperty("--tpl", tpl.accent || "#b98b98");
@@ -390,6 +398,14 @@ function setupSearchAndChips() {
     renderCatalog();
   });
 
+  document.getElementById("eventToggle").addEventListener("click", (event) => {
+    const btn = event.target.closest(".event-btn");
+    if (!btn || btn.dataset.event === eventMode) return;
+    eventMode = btn.dataset.event;
+    document.querySelectorAll(".event-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderCatalog();
+  });
+
   document.getElementById("chipsRow").addEventListener("click", (event) => {
     const chip = event.target.closest(".chip");
     if (!chip) return;
@@ -420,7 +436,7 @@ function setupSearchAndChips() {
 
 function setupNavHighlight() {
   const navLinks = document.querySelectorAll(".nav-link");
-  const sections = ["home", "templates", "tour", "past", "features", "pricing", "reviews", "offer"]
+  const sections = ["home", "past", "tour", "pricing", "templates", "features", "reviews", "compare"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
 

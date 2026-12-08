@@ -160,7 +160,7 @@ export default {
     if (/^\/templates\/[a-z0-9-]+\/(index\.html|animated\.html)?$/.test(pathname)) {
       // Fetched without the browser's cache headers: a 304 passed through
       // would keep showing the browser's older copy of the page.
-      return samplePreview(await env.ASSETS.fetch(new Request(url.toString())));
+      return samplePreview(await env.ASSETS.fetch(new Request(url.toString())), url.searchParams.get("event"));
     }
 
     return env.ASSETS.fetch(request);
@@ -240,9 +240,9 @@ function swapSampleNames(text, wrap) {
   return text;
 }
 
-async function samplePreview(res) {
+async function samplePreview(res, eventType) {
   if (!res.ok || !(res.headers.get("Content-Type") || "").includes("text/html")) return res;
-  let body = await res.text();
+  let body = applyEventWording(await res.text(), eventType);
   // Visible text gets the styled span; titles, meta tags and attributes get
   // plain text. Case-sensitive, so the licence comment's contact is kept.
   const at = body.indexOf("<body");
@@ -251,10 +251,47 @@ async function samplePreview(res) {
       body.slice(at).replace(/>([^<]+)</g, (m, text) => ">" + swapSampleNames(text, true) + "<");
   }
   body = swapSampleNames(body, false).replace("</head>", SAMPLE_STYLE + "</head>");
+  if (eventType === "engagement") body = body.split("#ថ្ងៃមង្គលការ").join("#ថ្ងៃភ្ជាប់ពាក្យ");
   const headers = new Headers(res.headers);
   headers.delete("Content-Length");
   headers.delete("ETag");
   return new Response(body, { status: res.status, headers });
+}
+
+/* ────────────────────────────────────────────────────────────
+   Event types
+   Every template is written for a wedding. An engagement (ភ្ជាប់ពាក្យ)
+   invitation uses the same designs with these phrases swapped — the full
+   list of wedding wording in the templates' own text, attributes and meta
+   tags. Longest first, so "ពិធីមង្គលការ" wins over a shorter match. The
+   footer's "Khmer wedding e-invitations" line is the Weditation brand and
+   stays as it is.
+   ──────────────────────────────────────────────────────────── */
+
+const EVENT_TYPES = ["wedding", "engagement"];
+const ENGAGEMENT_WORDING = [
+  ["The wedding celebration of", "The engagement celebration of"],
+  ["celebrate their wedding", "celebrate their engagement"],
+  ["for the wedding of", "for the engagement of"],
+  ["Wedding Celebration", "Engagement Celebration"],
+  ["— wedding invitation", "— engagement invitation"],
+  ["To The Wedding", "To The Engagement"],
+  ["Pre-wedding photo", "Our photo"],
+  ["Pre-wedding", "Our photos"],
+  ["We marry", "We get engaged"],
+  ["The bride", "The bride-to-be"],
+  ["The groom", "The groom-to-be"],
+  ["រូបថតមុនថ្ងៃរៀបការ", "រូបថតរបស់យើង"],
+  ["សិរីមង្គលអាពាហ៍ពិពាហ៍", "ពិធីភ្ជាប់ពាក្យ"],
+  ["ពិធីមង្គលការ", "ពិធីភ្ជាប់ពាក្យ"],
+  ["យើងរៀបការ", "យើងភ្ជាប់ពាក្យ"],
+  ["សិរីមង្គល<br>អាពាហ៍ពិពាហ៍", "ពិធី<br>ភ្ជាប់ពាក្យ"],
+];
+
+function applyEventWording(html, eventType) {
+  if (eventType !== "engagement") return html;
+  for (const [from, to] of ENGAGEMENT_WORDING) html = html.split(from).join(to);
+  return html;
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -520,7 +557,7 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
   const views = priorViews + (counted ? 1 : 0);
 
   if (!tplRes.ok) return new Response("Template missing", { status: 500 });
-  let html = await tplRes.text();
+  let html = applyEventWording(await tplRes.text(), JSON.parse(invite.config_json).eventType);
 
   // ?g=<code> links still work alongside invitee-name URLs.
   const code = url.searchParams.get("g");
@@ -776,12 +813,19 @@ async function createOrder(request, env, ctx, url) {
     "INSERT INTO orders (id, email, phone, template_id, wedding_date, agreed_at, status, plan, amount_total, currency) VALUES (?, ?, ?, ?, ?, datetime('now'), 'pending_payment', ?, ?, 'USD')"
   ).bind(orderId, email || null, phone || null, template.id, weddingDate || null, plan, PLANS[plan].cents).run();
   // Buying while signed in = the order joins that account straight away.
+  const eventType = EVENT_TYPES.includes(body.eventType) ? body.eventType : "wedding";
+  if (eventType !== "wedding") {
+    try {
+      await env.DB.prepare("UPDATE orders SET event_type = ? WHERE id = ?").bind(eventType, orderId).run();
+    } catch { /* pre-0011 schema */ }
+  }
   const customerId = await readAcctSession(env, request);
   if (customerId) {
     await env.DB.prepare("UPDATE orders SET customer_id = ? WHERE id = ?").bind(customerId, orderId).run();
   }
 
-  notifyTelegram(env, ctx, `🛍 New order started: ${template.name} · ${PLANS[plan].name} ${usd(PLANS[plan].cents)} — ${phone || email}`);
+  notifyTelegram(env, ctx, `🛍 New order started: ${template.name} · ${PLANS[plan].name} ${usd(PLANS[plan].cents)}` +
+    `${eventType === "engagement" ? " · 💐 engagement" : ""} — ${phone || email}`);
   return json({ ok: true, orderId, plan, price: usd(PLANS[plan].cents), templateName: template.name });
 }
 
@@ -1287,6 +1331,12 @@ async function publishOrder(env, order, overrides, origin) {
   delete config.notes;
   if (!config.dateDisplay && config.dateISO) {
     config.dateDisplay = deriveDateDisplay(config.dateISO);
+  }
+  if (!config.eventType) {
+    try {
+      const row = await env.DB.prepare("SELECT event_type FROM orders WHERE id = ?").bind(order.id).first();
+      if (row && EVENT_TYPES.includes(row.event_type)) config.eventType = row.event_type;
+    } catch { /* pre-0011 schema */ }
   }
 
   let slug = slugify(overrides?.slug || `${config.coupleA}-${config.coupleB}`);
@@ -1969,6 +2019,8 @@ async function myInvitePost(request, env, ctx, url) {
   fields.rsvpParts = body.rsvpParts !== false;
   // Telegram alerts to the couple for each RSVP / wish; on unless switched off.
   fields.tgNotify = body.tgNotify !== false;
+  // Wedding or engagement: swaps the templates' wedding wording.
+  fields.eventType = EVENT_TYPES.includes(body.eventType) ? body.eventType : "wedding";
   // Gift section: the name under the couple's KHQR, and whether guests may
   // tell the couple what they sent (the gift ledger). The QR image itself is
   // an upload slot ("khqr").

@@ -40,6 +40,8 @@
     .plan .p{display:block;font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--deep);}
     .plan:has(input:checked){border-color:var(--deep);box-shadow:0 0 0 2px var(--deep) inset;}
     .plan small{display:block;color:var(--sub);}
+    .plans.events{margin-bottom:12px;}
+    .plans.events .plan{padding:11px 16px;}
   </style>
   <link rel="icon" type="image/png" href="/assets/favicon-64.png" />
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
@@ -58,6 +60,12 @@
   </div>
 
   <form id="checkoutForm" hidden>
+    <div class="plans events">
+      <label class="plan"><input type="radio" name="eventType" value="wedding" checked>
+        <b>💍 Wedding</b><small>អាពាហ៍ពិពាហ៍</small></label>
+      <label class="plan"><input type="radio" name="eventType" value="engagement">
+        <b>💐 Engagement</b><small>ភ្ជាប់ពាក្យ</small></label>
+    </div>
     <div class="plans">
       <label class="plan"><input type="radio" name="plan" value="essential">
         <b>Essential</b><span class="p">$29.99</span>
@@ -69,7 +77,7 @@
     <label>Phone number · លេខទូរស័ព្ទ<input name="phone" type="tel" maxlength="40" placeholder="012 345 678">
       <span class="hint">Phone or email — at least one, so we can send your invitation link.</span></label>
     <label>Email (optional if phone given)<input name="email" type="email" maxlength="120" placeholder="you@example.com"></label>
-    <label>Wedding date · កាលបរិច្ឆេទរៀបការ<input name="weddingDate" type="date" required></label>
+    <label>Date of the celebration · កាលបរិច្ឆេទ<input name="weddingDate" type="date" required></label>
     <label class="agree"><input type="checkbox" name="agree" required>
       <span>I agree to the <a href="/terms.html" target="_blank">Terms of Service</a> and
       <a href="/privacy.html" target="_blank">Privacy Policy</a>.
@@ -97,6 +105,9 @@
       var want = new URLSearchParams(location.search).get('plan');
       var pick = form.querySelector('input[name=plan][value="' + want + '"]');
       if (pick) pick.checked = true;
+      // ?event=engagement (from the store's Wedding / Engagement switch).
+      var evt = form.querySelector('input[name=eventType][value="' + new URLSearchParams(location.search).get('event') + '"]');
+      if (evt) evt.checked = true;
       showPrice();
       document.getElementById('tplPreview').href = template.previewUrl;
       document.getElementById('summary').hidden = false;
@@ -125,6 +136,7 @@
       body: JSON.stringify({
         templateId: templateId,
         plan: data.plan,
+        eventType: data.eventType,
         phone: data.phone,
         email: data.email,
         weddingDate: data.weddingDate,

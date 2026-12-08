@@ -12,6 +12,10 @@
 (function () {
   var INV = window.INVITE;
   if (!INV) return;
+  // Wedding or engagement (ភ្ជាប់ពាក្យ); the Worker already swapped the
+  // template's own wording, this covers the text added here.
+  var ENGAGED = INV.eventType === 'engagement';
+  var EVENT_EN = ENGAGED ? 'Engagement' : 'Wedding';
 
   var $ = function (sel) { return document.querySelector(sel); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
@@ -388,7 +392,7 @@
     }
     host.innerHTML = urls.map(function (url) {
       return '<figure class="pw-item"><img src="' + esc(url).replace(/"/g, '&quot;') +
-        '" alt="Pre-wedding photo" loading="lazy"></figure>';
+        '" alt="' + (ENGAGED ? 'Our photo' : 'Pre-wedding photo') + '" loading="lazy"></figure>';
     }).join('');
     if (soon) soon.hidden = true;
   }
@@ -1359,7 +1363,7 @@
     var guestName = guestFullName();
     sec.innerHTML =
       '<div class="reveal">' +
-      '<div class="iv-eyebrow">Wedding gift · ចំណងដៃ</div>' +
+      '<div class="iv-eyebrow">' + (ENGAGED ? 'Engagement gift · កាដូ' : 'Wedding gift · ចំណងដៃ') + '</div>' +
       '<h2 class="iv-h2">Send a gift with KHQR</h2>' +
       '<p class="iv-note">Your presence is the greatest gift. If you wish to send a token of love, scan with any banking app.<br><span class="iv-km">វត្តមានរបស់អ្នកគឺជាកាដូដ៏ធំបំផុត។ បើចង់ចងដៃ សូមស្កេន KHQR ខាងក្រោម។</span></p>' +
       '<img class="iv-khqr" src="' + attr(INV.khqrImage) + '" alt="KHQR code" loading="lazy">' +
@@ -1489,7 +1493,7 @@
     document.getElementById('ivShare').addEventListener('click', function (e) {
       e.preventDefault();
       var shareUrl = location.origin + '/i/' + INV.slug + '/';
-      var text = both ? 'Wedding invitation — ' + both : 'Wedding invitation';
+      var text = both ? EVENT_EN + ' invitation — ' + both : EVENT_EN + ' invitation';
       if (navigator.share) {
         navigator.share({ title: text, url: shareUrl }).catch(function () {});
       } else {
@@ -1508,7 +1512,7 @@
       return d.toISOString().replace(/[-:]|\.\d{3}/g, '');
     }
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
-      '&text=' + encodeURIComponent((both ? both + ' — ' : '') + 'Wedding') +
+      '&text=' + encodeURIComponent((both ? both + ' — ' : '') + EVENT_EN) +
       '&dates=' + fmt(start) + '/' + fmt(end) +
       '&location=' + encodeURIComponent([INV.venueName, INV.venueAddress].filter(Boolean).join(', ')) +
       '&details=' + encodeURIComponent(location.origin + '/i/' + INV.slug + '/');
