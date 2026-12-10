@@ -1010,10 +1010,16 @@ async function bakongCheck(env, ctx, md5) {
     "INSERT INTO bakong_usage (day, requests) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET requests = requests + 1"
   ).bind(day).run();
   let res, data;
+  // Bakong limits requests per source IP, and Workers share IPs with everyone
+  // else — so when a relay (relay/bakong-relay.py on our own VPS) is set up,
+  // ask through it and the daily quota is ours alone.
+  const relay = env.BAKONG_RELAY_URL ? String(env.BAKONG_RELAY_URL).replace(/\/+$/, "") : "";
+  const headers = { Authorization: `Bearer ${env.BAKONG_TOKEN}`, "Content-Type": "application/json" };
+  if (relay) headers["X-Relay-Key"] = env.BAKONG_RELAY_KEY || "";
   try {
-    res = await fetch(`${BAKONG_API}/check_transaction_by_md5`, {
+    res = await fetch(`${relay || BAKONG_API}/check_transaction_by_md5`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${env.BAKONG_TOKEN}`, "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ md5 }),
     });
     data = await res.json().catch(() => null);
@@ -1022,17 +1028,37 @@ async function bakongCheck(env, ctx, md5) {
   }
   if (res.status === 401 || res.status === 403) {
     // Expired / revoked token: tell the owner once a day, keep slips working.
-    const row = await env.DB.prepare(
-      "UPDATE bakong_usage SET alerted = 1 WHERE day = ? AND alerted = 0"
-    ).bind(day).run();
-    if (row.meta.changes) {
-      notifyTelegram(env, ctx, `⚠️ Bakong refused the API token (HTTP ${res.status}). Automatic payment checks are off — ` +
-        `renew the token on the Bakong API site, then run: npx wrangler secret put BAKONG_TOKEN`);
-    }
+    await bakongAlertOnce(env, ctx, day, `⚠️ Bakong refused the API token (HTTP ${res.status}). Automatic payment checks are off — ` +
+      `renew the token on the Bakong API site, then run: npx wrangler secret put BAKONG_TOKEN`);
     return { error: `HTTP ${res.status}` };
   }
   if (data && data.responseCode === 0 && data.data) return { paid: true, tx: data.data };
-  return { paid: false };
+  // errorCode 1 = "Transaction could not be found" — the only real "not paid yet".
+  if (data && data.errorCode === 1) return { paid: false };
+
+  const why = data ? `${data.errorCode ?? "?"}: ${data.responseMessage || "no message"}` : `HTTP ${res.status}, not JSON`;
+  if (data && (data.errorCode === 19 || /limit/i.test(data.responseMessage || ""))) {
+    // Bakong counts its 100/day per source IP, and Workers share IPs with
+    // other users — so the quota can run out no matter how little we use.
+    // Stop asking for the rest of the day; payers fall back to the slip.
+    await env.DB.prepare("UPDATE bakong_usage SET requests = MAX(requests, ?) WHERE day = ?")
+      .bind(BAKONG_DAILY_LIMIT, day).run();
+    await bakongAlertOnce(env, ctx, day, `⚠️ Bakong daily request limit reached (${why}). Automatic payment checks are paused until tomorrow — ` +
+      `customers will be asked to upload a slip; approve those in Telegram as usual.`);
+    return { error: why, quota: true };
+  }
+  console.log(`Bakong check ${md5}: unexpected response ${why}`);
+  await bakongAlertOnce(env, ctx, day, `⚠️ Bakong gave an unexpected answer (${why}). Automatic payment checks may be missing payments today — ` +
+    `please watch for slips.`);
+  return { error: why };
+}
+
+// One Telegram alert per Cambodia day about Bakong trouble.
+async function bakongAlertOnce(env, ctx, day, text) {
+  const row = await env.DB.prepare(
+    "UPDATE bakong_usage SET alerted = 1 WHERE day = ? AND alerted = 0"
+  ).bind(day).run();
+  if (row.meta.changes) notifyTelegram(env, ctx, text);
 }
 
 // The order's current QR, making a new one when there is none or it expired.
@@ -1102,7 +1128,7 @@ async function checkOrderPayment(env, ctx, order, minGapMs, reserve) {
     "UPDATE orders SET bakong_checks = bakong_checks + 1, bakong_last_check = ? WHERE id = ?"
   ).bind(now, order.id).run();
   const r = await bakongCheck(env, ctx, order.khqr_md5);
-  if (r.error) return { checked: true, error: r.error };
+  if (r.error) return { checked: true, error: r.error, lowBudget: !!r.quota };
   if (!r.paid) return { checked: true, paid: false };
 
   // The MD5 is unique to this order's QR; still make sure the money went to

@@ -19,10 +19,25 @@
     .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;}
     .amount{font-family:'Cormorant Garamond',serif;font-size:34px;color:var(--deep);}
     .plan{font-size:13px;color:var(--sub);letter-spacing:.06em;}
-    .qr-frame{position:relative;width:250px;max-width:100%;margin:14px auto 6px;}
-    .qr{display:block;width:100%;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);padding:10px;background:#fff;}
+    /* KHQR card, after the standard KHQR layout: red header with a folded
+       corner, payee + amount, dashed tear line, then the code. */
+    .khqr-card{width:280px;max-width:100%;margin:16px auto 8px;background:#fff;border-radius:18px;overflow:hidden;
+      box-shadow:0 6px 24px rgba(0,0,0,.12);font-family:'Jost',sans-serif;color:#000;text-align:left;}
+    .khqr-head{position:relative;height:50px;background:#e1232e;display:flex;align-items:center;justify-content:center;}
+    .khqr-head span{color:#fff;font-weight:600;font-size:22px;letter-spacing:.08em;}
+    .khqr-head::after{content:"";position:absolute;right:0;bottom:-18px;border-style:solid;border-width:0 26px 18px 0;
+      border-color:transparent #e1232e transparent transparent;}
+    .khqr-info{padding:20px 26px 16px;}
+    .khqr-name{font-size:15px;}
+    .khqr-amt{font-size:24px;font-weight:600;margin-top:4px;min-height:30px;}
+    .khqr-amt small{font-size:13px;font-weight:400;color:#555;margin-left:4px;}
+    .khqr-tear{border-top:2px dashed #cfcfcf;margin:0;}
+    .qr-frame{position:relative;padding:22px 26px 26px;}
+    .qr{display:block;width:100%;aspect-ratio:1;}
+    .khqr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;
+      background:#e1232e;border:4px solid #fff;color:#fff;font-weight:600;font-size:18px;display:flex;align-items:center;justify-content:center;}
     .qr-expired{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
-      background:rgba(255,255,255,.94);border-radius:12px;text-align:center;font-size:14px;}
+      background:rgba(255,255,255,.95);text-align:center;font-size:14px;padding:16px;z-index:2;}
     .qr-expired button{margin-top:4px;}
     .acct{text-align:center;letter-spacing:.06em;font-size:14px;line-height:1.6;}
     .timer{text-align:center;font-size:12px;color:var(--sub);margin-top:4px;}
@@ -63,14 +78,23 @@
 
     <!-- Automatic: this order's own KHQR with the amount built in. -->
     <div id="autoPay" hidden>
-      <div class="qr-frame">
-        <img class="qr" id="qrImg" alt="KHQR — scan to pay">
-        <div class="qr-expired" id="qrExpired" hidden>
-          <div>This QR has expired.<br><span class="km">QR នេះផុតកំណត់ហើយ។</span></div>
-          <button type="button" id="qrRenew">Get a new QR · QR ថ្មី</button>
+      <div class="khqr-card">
+        <div class="khqr-head"><span>KHQR</span></div>
+        <div class="khqr-info">
+          <div class="khqr-name">Sovatha Pann</div>
+          <div class="khqr-amt" id="khqrAmt"></div>
+        </div>
+        <hr class="khqr-tear">
+        <div class="qr-frame">
+          <img class="qr" id="qrImg" alt="KHQR — scan to pay">
+          <div class="khqr-logo" aria-hidden="true">$</div>
+          <div class="qr-expired" id="qrExpired" hidden>
+            <div>This QR has expired.<br><span class="km">QR នេះផុតកំណត់ហើយ។</span></div>
+            <button type="button" id="qrRenew">Get a new QR · QR ថ្មី</button>
+          </div>
         </div>
       </div>
-      <div class="acct"><b>SOVATHA PANN</b> · <span id="acctId"></span></div>
+      <div class="acct" style="font-size:12px;color:var(--sub)"><span id="acctId"></span></div>
       <div class="timer" id="timer"></div>
       <p class="acct" style="margin-top:10px;font-size:13px;color:var(--sub)">On this phone? Take a screenshot, then in your bank app choose
         <b>Scan → Upload from gallery</b>.<br><span class="km">ថតអេក្រង់ រួចក្នុងកម្មវិធីធនាគារ ជ្រើស ស្កេន → ពីវិចិត្រសាល។</span></p>
@@ -145,7 +169,9 @@
         if (!d.enabled || !d.qr) { manual(); return; }
         $('autoPay').hidden = false;
         $('acctId').textContent = d.account;
-        $('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=500x500&ecc=M&margin=0&data=' +
+        var num = String(d.amount || '').replace(/[^0-9.]/g, '');
+        $('khqrAmt').innerHTML = num ? num + '<small>USD</small>' : '';
+        $('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=500x500&ecc=H&margin=0&data=' +
           encodeURIComponent(d.qr);
         $('qrExpired').hidden = true;
         $('live').hidden = false;
@@ -192,6 +218,10 @@
           clearInterval(poll); poll = null;
           $('live').hidden = true;
           $('slipBlock').open = true;
+          if (d.status === 'pending_payment') {
+            show('wait', 'Already paid? Please upload a screenshot of your payment below and we\'ll confirm it shortly. · ' +
+              'បើបានបង់ហើយ សូមបញ្ជូនរូបថតបង្កាន់ដៃខាងក្រោម យើងនឹងបញ្ជាក់ឆាប់ៗ។');
+          }
         }
       })
       .catch(function () {})
