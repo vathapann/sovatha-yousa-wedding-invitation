@@ -77,10 +77,10 @@
       <span class="km">ចូលគណនី ដើម្បីមើល និងកែប្រែប័ណ្ណអញ្ជើញរបស់អ្នក។</span></p>
 
     <div id="tgStart">
-      <button class="tg-btn" id="tgGo" type="button">
+      <a class="btn tg-btn" id="tgGo" href="#" rel="noopener">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3l-3.3 15.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-4.9L18 6.6c.4-.3-.1-.5-.6-.2L7.4 12.7l-4.8-1.5c-1-.3-1-1 .2-1.5l18.7-7.2c.9-.3 1.6.2 1.3 1.8z"/></svg>
         Continue with Telegram
-      </button>
+      </a>
       <p class="muted">New here? This creates your account. · មិនទាន់មានគណនី? ចុចនេះដើម្បីបង្កើត។</p>
     </div>
 
@@ -91,7 +91,7 @@
         <li><span class="n">2</span><span>Tap <b>✅ Sign in to Weditation</b> in the message we send you — that&rsquo;s it.
           <span class="km">ចុចប៊ូតុង «Sign in» ក្នុងសារដែលយើងផ្ញើទៅ — រួចរាល់។</span></span></li>
       </ol>
-      <a class="btn tg-btn" id="tgOpen" target="_blank" rel="noopener">Open Telegram</a>
+      <a class="btn tg-btn" id="tgOpen" rel="noopener">Open Telegram</a>
       <p class="muted" id="tgWaitLine">Waiting for Telegram…</p>
       <button class="linklike" id="tgCancel" type="button">Start over · ចាប់ផ្តើមឡើងវិញ</button>
     </div>
@@ -116,7 +116,7 @@
       <div id="codeLink" hidden>
         <p class="muted">One-time step: connect Telegram so we can send you a secure code.
           <span class="km">ភ្ជាប់ Telegram ដើម្បីទទួលលេខកូដដោយសុវត្ថិភាព។</span></p>
-        <a id="codeLinkBtn" class="btn tg-btn" target="_blank" rel="noopener">Connect Telegram</a>
+        <a id="codeLinkBtn" class="btn tg-btn" rel="noopener">Connect Telegram</a>
         <p class="muted">Waiting for you to press <b>Start</b> in Telegram… then tap <b>✅ Sign in</b> in our message.</p>
       </div>
       <div id="codeOtp" hidden>
@@ -198,31 +198,69 @@
     $('loginView').hidden = false;
     only(['tgStart', 'tgWait', 'tgOtp'], 'tgStart');
     msg('loginErr', '');
+    prepareLogin();
   }
 
-  // Telegram login. The tab for t.me is opened inside the click (so it isn't
-  // blocked as a popup) and pointed at the bot once the token arrives.
-  $('tgGo').addEventListener('click', function () {
-    var btn = this; btn.disabled = true; msg('loginErr', '');
-    var win = null;
-    try { win = window.open('', '_blank'); } catch (e) { /* blocked */ }
+  // Opening Telegram. Phones: a plain same-tab link — the tap hands off to the
+  // Telegram app and this page stays put (a new tab would be left behind as
+  // an empty about:blank). Computers: a new tab with t.me, which offers to
+  // open Telegram Desktop while this page keeps waiting.
+  var MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  function setTgLink(a, href) {
+    a.href = href;
+    if (MOBILE) a.removeAttribute('target'); else a.target = '_blank';
+  }
+
+  // The login link is fetched as soon as the sign-in view shows, so the
+  // button is a real link when tapped (opening Telegram after waiting on the
+  // server is what browsers block, and what left the blank tab).
+  var prepared = null, preparing = false;   // { token, linkUrl, at }
+  var LINK_FRESH_MS = 8 * 60 * 1000;          // tokens live 10 minutes
+  function prepareLogin() {
+    if (preparing) return;
+    preparing = true; prepared = null;
+    $('tgGo').setAttribute('href', '#'); $('tgGo').removeAttribute('target');
     api('/api/account/login/start', {}).then(function (res) {
-      btn.disabled = false;
-      if (!res.ok || !res.d.token) {
-        if (win) win.close();
+      preparing = false;
+      if (!res.ok || !res.d.token || !res.d.linkUrl) return;
+      prepared = { token: res.d.token, linkUrl: res.d.linkUrl, at: Date.now() };
+      setTgLink($('tgGo'), res.d.linkUrl);
+    }).catch(function () { preparing = false; });
+  }
+  function waitForTelegram(token, linkUrl) {
+    loginToken = token;
+    setTgLink($('tgOpen'), linkUrl);
+    only(['tgStart', 'tgWait', 'tgOtp'], 'tgWait');
+    pollLogin();
+    startWatch();
+  }
+
+  $('tgGo').addEventListener('click', function (e) {
+    msg('loginErr', '');
+    if (prepared && Date.now() - prepared.at < LINK_FRESH_MS) {
+      // Let the link do its job; just switch this page to waiting.
+      var p = prepared; prepared = null;
+      setTimeout(function () { waitForTelegram(p.token, p.linkUrl); }, 0);
+      return;
+    }
+    // Link not ready (slow network) or too old: get one, then go.
+    e.preventDefault();
+    var btn = this;
+    if (btn.dataset.busy) return;
+    btn.dataset.busy = '1';
+    api('/api/account/login/start', {}).then(function (res) {
+      delete btn.dataset.busy;
+      if (!res.ok || !res.d.token || !res.d.linkUrl) {
         msg('loginErr', esc(res.d.error || 'Something went wrong — try again.'));
         return;
       }
-      loginToken = res.d.token;
-      if (res.d.linkUrl) {
-        $('tgOpen').href = res.d.linkUrl;
-        if (win) win.location.href = res.d.linkUrl;
-      } else if (win) win.close();
-      only(['tgStart', 'tgWait', 'tgOtp'], 'tgWait');
-      pollLogin();
-      startWatch();
+      waitForTelegram(res.d.token, res.d.linkUrl);
+      // Same tab on phones (opens the app); on computers show the button
+      // in the waiting view rather than risk a blocked pop-up.
+      if (MOBILE) location.href = res.d.linkUrl;
     }).catch(function () {
-      btn.disabled = false; if (win) win.close();
+      delete btn.dataset.busy;
       msg('loginErr', 'Something went wrong — try again.');
     });
   });
@@ -283,7 +321,7 @@
   }
   function codeLink(d) {
     $('codeLink').hidden = false; $('codeOtp').hidden = true;
-    if (d.linkUrl) $('codeLinkBtn').href = d.linkUrl;
+    if (d.linkUrl) setTgLink($('codeLinkBtn'), d.linkUrl);
     else msg('loginErr', 'Telegram isn’t configured yet — please contact us.');
     stopPoll();
     timer = setInterval(function () {
