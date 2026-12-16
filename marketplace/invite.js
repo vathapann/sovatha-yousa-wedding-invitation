@@ -192,15 +192,18 @@
     greetGuest();
     // Guestbook, RSVP, Get in touch and the photo viewer, on templates that
     // carry their markup (sakura-romance); classic-elegance has its own.
+    // Essential plan: the server sends features {rsvp:false, wishes:false}
+    // (and hides the templates' own sections with CSS before paint).
+    var feat = INV.features || {};
     if (!isClassic) {
-      initWishWall();
-      initRsvpForm();
+      if (feat.wishes !== false) initWishWall();
+      if (feat.rsvp !== false) initRsvpForm();
       renderContactCards(INV.contacts);
       initLightbox();
     }
     // Templates without their own RSVP markup get the injected RSVP + wishes
     // section (classic-elegance has #rsvpForm, sakura-romance #ivRsvpSec).
-    if (!document.getElementById('rsvpForm') && !document.getElementById('ivRsvpSec')) injectRsvpSection();
+    if (feat.rsvp !== false && !document.getElementById('rsvpForm') && !document.getElementById('ivRsvpSec')) injectRsvpSection();
     applyInviteOptions();
     injectGiftSection();
     injectActionBar();

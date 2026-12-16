@@ -33,6 +33,14 @@
     .msg{padding:14px 18px;border-radius:12px;line-height:1.7;display:none;margin-bottom:16px;}
     .msg.err{display:block;background:#fdecec;color:#a33;}
     .msg.ok{display:block;background:#e8f6ec;color:#2c6b3f;}
+    .locked{opacity:.42;pointer-events:none;user-select:none;}
+    .lock-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0 4px;padding:10px 14px;
+      background:#fff8ec;border:1px solid #f0dcb4;border-radius:12px;font-size:14px;line-height:1.5;}
+    .lock-note .km{display:block;font-size:12.5px;color:var(--sub);}
+    .upgrade-btn{cursor:pointer;font:inherit;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#fff;
+      background:#c9a45c;border:0;border-radius:100px;padding:9px 18px;margin-left:auto;}
+    .upgrade-btn:disabled{opacity:.6;cursor:default;}
+    .plan-note b{font-weight:500;}
     .note{background:#faf3e8;border:1px solid var(--line);border-radius:12px;padding:12px 16px;
       font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:20px;}
     a{color:var(--gold);}
@@ -182,8 +190,14 @@
 
   <div id="notice" class="msg"></div>
 
+  <div class="note plan-note lock-note" id="planBanner" hidden>
+    <span><b>You're on the Essential plan</b> — up to 20 guests. RSVP, guest wishes, background music and the KHQR gift section are Premium.
+      <span class="km">គម្រោង Essential — ភ្ញៀវរហូតដល់ ២០ នាក់។ ការឆ្លើយតប ពរ តន្ត្រី និងចំណងដៃ សម្រាប់ Premium។</span></span>
+    <button type="button" class="upgrade-btn">Upgrade</button>
+  </div>
+
   <form id="editForm" hidden>
-    <div class="note">🎵 Background music is now yours to upload — see the Photos section below.
+    <div class="note" id="musicNote">🎵 Background music is now yours to upload — see the Photos section below.
       <span class="km">អ្នកអាចបញ្ចូលបទភ្លេងដោយខ្លួនឯង នៅផ្នែករូបថតខាងក្រោម។</span></div>
     <div class="row">
       <label>Groom's name (English)<input name="coupleA" required maxlength="80"></label>
@@ -456,6 +470,7 @@
       placeholder="e.g. Come as you are, dress as you like."></label>
     <label>Dress code (ខ្មែរ)<input name="dressCodeKm" maxlength="300"
       placeholder="ឧ. ស្លៀកពាក់តាមចិត្តចូលចិត្ត"></label>
+    <div id="rsvpOpts">
     <label class="check-row">
       <input type="checkbox" id="rsvpParts" checked>
       <span>Ask guests whether they&rsquo;ll join the morning ceremonies, the evening reception or both
@@ -466,8 +481,10 @@
       <span>Send me a Telegram message for every new RSVP and wish
         <span class="km">ផ្ញើសារ Telegram មកខ្ញុំ រាល់ពេលមានការឆ្លើយតប ឬពាក្យជូនពរថ្មី</span></span>
     </label>
+    </div>
 
     <h2 class="design-h">Wedding gift · ចំណងដៃ</h2>
+    <div id="giftBlock">
     <p class="design-sub">Add your own KHQR and guests can send a gift straight to your account — the money never passes through Weditation.
       Take a screenshot of the KHQR in your banking app (ABA, ACLEDA, Wing, Bakong…) and upload it here. Leave it empty to hide the gift section.
       <span class="km">ថតរូប KHQR ពីកម្មវិធីធនាគាររបស់អ្នក រួចបញ្ចូលនៅទីនេះ។ ប្រាក់ចូលគណនីអ្នកផ្ទាល់។</span></p>
@@ -489,6 +506,7 @@
       <span>Let guests tell us what they sent — it goes into our private gift ledger (dashboard), and we get a Telegram message
         <span class="km">ឲ្យភ្ញៀវប្រាប់ពីចំណងដៃដែលបានផ្ញើ — ចូលក្នុងបញ្ជីចំណងដៃឯកជនរបស់យើង</span></span>
     </label>
+    </div>
 
     <h2 class="design-h">Our Story · រឿងរបស់យើង</h2>
     <p class="design-sub">The short intro shown above your story section.
@@ -1718,6 +1736,51 @@
     return s;
   }
 
+  /* ── Plan: Essential locks the Premium parts and offers the upgrade ── */
+  var upgradePrice = '';
+  function applyPlan(d) {
+    var f = d.features || {};
+    if (f.premium !== false) return;
+    upgradePrice = d.upgradePrice || '';
+    var banner = document.getElementById('planBanner');
+    banner.hidden = false;
+    document.getElementById('musicNote').hidden = true;
+    lockPremium('musicSection', 'Background music', 'តន្ត្រី');
+    lockPremium('rsvpOpts', 'RSVP and guest wishes', 'ការឆ្លើយតប និងពរ');
+    lockPremium('giftBlock', 'The KHQR gift section', 'ចំណងដៃ KHQR');
+    var wish = document.querySelector('.wish-admin');
+    if (wish) wish.hidden = true;
+    document.querySelectorAll('.upgrade-btn').forEach(function (b) {
+      b.textContent = 'Upgrade' + (upgradePrice ? ' for ' + upgradePrice : '');
+    });
+  }
+  function lockPremium(id, what, whatKm) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('locked');
+    el.setAttribute('aria-disabled', 'true');
+    el.querySelectorAll('input, button, textarea, select').forEach(function (i) { i.disabled = true; });
+    var note = document.createElement('div');
+    note.className = 'lock-note';
+    note.innerHTML = '<span>🔒 <b>' + what + '</b> is a Premium feature.' +
+      '<span class="km">' + whatKm + ' — សម្រាប់គម្រោង Premium។</span></span>' +
+      '<button type="button" class="upgrade-btn">Upgrade</button>';
+    el.parentNode.insertBefore(note, el);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.upgrade-btn');
+    if (!b) return;
+    b.disabled = true;
+    fetch('/api/my-invite/upgrade', { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.orderId) { location.href = '/pay?order=' + encodeURIComponent(d.orderId); return; }
+        b.disabled = false;
+        show('err', (d && d.error) || 'Something went wrong — please try again.');
+      })
+      .catch(function () { b.disabled = false; show('err', 'Something went wrong — please try again.'); });
+  });
+
   Promise.all([
     fetch('/api/my-invite')
       .then(function (r) { if (r.status === 401) { location.href = '/my.html'; return null; } return r.json(); }),
@@ -1733,6 +1796,7 @@
         return;
       }
       var c = d.config || {};
+      applyPlan(d);
       ['coupleA', 'coupleB', 'coupleAKm', 'coupleBKm', 'dateISO', 'venueName', 'venueAddress', 'mapsUrl', 'hashtag']
         .forEach(function (k) { if (form.elements[k] && c[k]) form.elements[k].value = c[k]; });
 

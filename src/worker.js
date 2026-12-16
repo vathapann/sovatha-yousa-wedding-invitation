@@ -86,6 +86,9 @@ export default {
     if (request.method === "POST" && pathname === "/api/my-invite") {
       return myInvitePost(request, env, ctx, url);
     }
+    if (request.method === "POST" && pathname === "/api/my-invite/upgrade") {
+      return myInviteUpgrade(request, env, ctx);
+    }
     if (request.method === "POST" && pathname === "/api/my-invite/photo") {
       return myInvitePhotoUpload(request, env, url);
     }
@@ -368,7 +371,8 @@ async function coupleChat(env, slug) {
 
 async function getInvite(env, slug) {
   return env.DB.prepare(
-    "SELECT slug, template_id, config_json, dash_key, status FROM invites WHERE slug = ?"
+    `SELECT i.slug, i.template_id, i.config_json, i.dash_key, i.status, i.order_id, o.plan
+       FROM invites i LEFT JOIN orders o ON o.id = i.order_id WHERE i.slug = ?`
   ).bind(slug).first();
 }
 
@@ -511,6 +515,9 @@ function inviteMetaTags(config, url) {
   return { title, description, image, tags };
 }
 
+const ESSENTIAL_HIDE = "<style>#rsvp,#ivRsvpSec,#ivWishesSec,#iv-rsvp,#musicBtn,section:has(#wishForm)," +
+  ".footer .rsvp,a[href=\"#rsvp\"]{display:none!important}</style>";
+
 async function serveInviteCore(env, ctx, request, url, invite, rest) {
   const slug = invite.slug;
   let guest = null;
@@ -573,6 +580,14 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
   // Showcase thumbnails are silent: no couple's track, and any player the
   // template ships is stopped before it can start.
   if (showcase) delete payload.musicUrl;
+  // Essential: no music, RSVP, wishes or gift section. The data stays, so an
+  // upgrade brings everything back at once.
+  const features = planFeatures(invite.plan);
+  if (!features.premium) {
+    delete payload.musicUrl;
+    delete payload.khqrImage;
+    payload.features = { music: false, rsvp: false, wishes: false, gift: false };
+  }
 
   // Link previews are built by crawlers that never run JavaScript, so the
   // couple's details have to be in the HTML we serve. invite.js sets
@@ -594,6 +609,12 @@ async function serveInviteCore(env, ctx, request, url, invite, rest) {
     `<script defer src="/invite.js"></script>`;
   html = html.includes("</head>") ? html.replace("</head>", inject + "</head>") : inject + html;
   if (showcase) html = html.replace(/<head\b[^>]*>/i, (m) => m + SHOWCASE_SILENCE);
+  if (!features.premium) {
+    // Templates' own RSVP / guestbook / music player (classic-elegance ships
+    // a sample track) — hidden before first paint, the player emptied.
+    html = html.replace(/(<audio\b[^>]*\bid="bgMusic"[^>]*?)\s+src="[^"]*"/i, "$1")
+      .replace(/<head\b[^>]*>/i, (m) => m + ESSENTIAL_HIDE);
+  }
 
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
@@ -692,6 +713,7 @@ async function handleRsvp(request, env, ctx) {
   const slug = String(body.slug || "");
   const invite = await getInvite(env, slug);
   if (!invite) return json({ error: "Unknown invitation" }, 404);
+  if (!planFeatures(invite.plan).rsvp) return json({ error: "RSVP is not open for this invitation" }, 403);
 
   // Older clients sent only `attending`; map it onto the three answers.
   const status = RSVP_STATUS[body.status] ? body.status : (body.attending ? "yes" : "no");
@@ -762,6 +784,7 @@ async function handleWish(request, env, ctx) {
 
   const invite = await getInvite(env, slug);
   if (!invite) return json({ error: "Unknown invitation" }, 404);
+  if (!planFeatures(invite.plan).wishes) return json({ error: "Wishes are not open for this invitation" }, 403);
 
   await env.DB.prepare("INSERT INTO wishes (slug, who, message) VALUES (?, ?, ?)")
     .bind(slug, who, message).run();
@@ -773,6 +796,8 @@ async function handleWish(request, env, ctx) {
 
 async function listWishes(env, url) {
   const slug = url.searchParams.get("slug") || "";
+  const invite = await getInvite(env, slug);
+  if (!invite || !planFeatures(invite.plan).wishes) return json({ wishes: [] });
   const { results } = await env.DB.prepare(
     "SELECT who, message, created_at FROM wishes WHERE slug = ? AND approved = 1 ORDER BY id DESC LIMIT 100"
   ).bind(slug).all();
@@ -920,7 +945,16 @@ async function markOrderPaid(env, orderId, via = "slip") {
   try {
     await env.DB.prepare("UPDATE orders SET paid_via = ? WHERE id = ?").bind(via, orderId).run();
   } catch { /* pre-0010 schema */ }
-  return { ok: true, orderId, status: "paid" };
+  // An upgrade order: its invitation becomes Premium.
+  let upgradeOf = null;
+  try {
+    const row = await env.DB.prepare("SELECT upgrade_of FROM orders WHERE id = ?").bind(orderId).first();
+    upgradeOf = row && row.upgrade_of;
+    if (upgradeOf) {
+      await env.DB.prepare("UPDATE orders SET plan = 'premium' WHERE id = ? AND plan = 'essential'").bind(upgradeOf).run();
+    }
+  } catch { /* pre-0012 schema */ }
+  return { ok: true, orderId, status: "paid", upgradeOf };
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -944,6 +978,21 @@ const PLANS = {
   premium: { name: "Premium", cents: 4999 },
 };
 const usd = (cents) => `$${(cents / 100).toFixed(2)}`;
+
+// Essential → Premium for the difference, paid like an order (see
+// myInviteUpgrade). Not in PLANS, so checkout can never sell it.
+const UPGRADE = { name: "Upgrade to Premium", cents: PLANS.premium.cents - PLANS.essential.cents };
+const ESSENTIAL_GUEST_LIMIT = 20;
+function planInfo(plan) { return plan === "upgrade" ? UPGRADE : PLANS[plan] || null; }
+
+// What an invitation's plan includes (the store's pricing cards). Orders
+// from before plans existed (no plan) and invitations without an order
+// count as Premium, so nothing already sold loses a feature.
+function planFeatures(plan) {
+  const premium = plan !== "essential";
+  return { premium, music: premium, rsvp: premium, wishes: premium, gift: premium,
+    guestLimit: premium ? null : ESSENTIAL_GUEST_LIMIT };
+}
 
 const BAKONG_API = "https://api-bakong.nbc.gov.kh/v1";
 const BAKONG_DAILY_LIMIT = 100;
@@ -1092,7 +1141,8 @@ function chargeCents(env, order) {
 // Older orders have no plan/amount: fall back to Premium.
 function orderCents(order) {
   if (order.amount_total > 0) return order.amount_total;
-  return PLANS[order.plan] ? PLANS[order.plan].cents : PLANS.premium.cents;
+  const p = planInfo(order.plan);
+  return p ? p.cents : PLANS.premium.cents;
 }
 
 const ORDER_PAY_COLUMNS =
@@ -1105,7 +1155,8 @@ async function orderKhqr(env, ctx, url) {
     .bind(url.searchParams.get("order") || "").first();
   if (!order) return json({ error: "Order not found" }, 404);
   const base = { enabled: !!env.BAKONG_TOKEN, status: order.status, amount: usd(chargeCents(env, order)),
-    plan: PLANS[order.plan] ? PLANS[order.plan].name : null, ref: paymentRef(order.id) };
+    plan: planInfo(order.plan) ? planInfo(order.plan).name : null, upgrade: order.plan === "upgrade",
+    ref: paymentRef(order.id) };
   if (!["pending_payment", "slip_uploaded"].includes(order.status)) return json(base);
   // Before an expired QR is replaced, one last look: a payment made just
   // before it expired would otherwise only be found through the slip.
@@ -1827,7 +1878,7 @@ async function accountGet(request, env, url) {
     `SELECT o.id, o.status, o.template_id, o.intake_json, o.created_at,
             i.slug, i.dash_key, i.config_json
        FROM orders o LEFT JOIN invites i ON i.order_id = o.id
-      WHERE o.customer_id = ?
+      WHERE o.customer_id = ? AND o.upgrade_of IS NULL
       ORDER BY o.created_at DESC, i.created_at DESC`
   ).bind(customerId).all();
 
@@ -1994,7 +2045,7 @@ function tgEditCaption(env, chatId, messageId, caption) {
 async function orderById(env, orderId) {
   if (!orderId) return {};
   const order = await env.DB.prepare(
-    "SELECT id, status, template_id, access_code, intake_json FROM orders WHERE id = ?"
+    "SELECT id, status, template_id, access_code, intake_json, plan FROM orders WHERE id = ?"
   ).bind(orderId).first();
   if (!order) return {};
   const invite = await env.DB.prepare(
@@ -2009,14 +2060,42 @@ async function myInviteGet(request, env, url) {
   if (!orderId) return json({ error: "Please sign in again." }, 401);
   const { order, invite } = await orderById(env, orderId);
   if (!order || !invite) return json({ error: "Invitation not found" }, 404);
+  const guestRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM guests WHERE slug = ?").bind(invite.slug).first();
   return json({
     ok: true,
     status: order.status,
     templateId: order.template_id,
+    plan: order.plan || null,
+    features: planFeatures(order.plan),
+    guestCount: guestRow ? guestRow.n : 0,
+    upgradePrice: usd(UPGRADE.cents),
     config: JSON.parse(invite.config_json),
     inviteUrl: `${url.origin}/i/${invite.slug}/`,
     dashboardUrl: `${url.origin}/dash/${invite.slug}?key=${invite.dash_key}`,
   });
+}
+
+// POST /api/my-invite/upgrade — Essential → Premium. Makes (or reuses) an
+// upgrade order for the difference; the editor sends the couple to /pay.
+async function myInviteUpgrade(request, env, ctx) {
+  const orderId = await readSession(env, request);
+  if (!orderId) return json({ error: "Please sign in again." }, 401);
+  const order = await env.DB.prepare(
+    "SELECT id, plan, template_id, phone, email, customer_id FROM orders WHERE id = ?"
+  ).bind(orderId).first();
+  if (!order) return json({ error: "Invitation not found" }, 404);
+  if (order.plan !== "essential") return json({ error: "Your invitation already has every Premium feature." }, 400);
+  const open = await env.DB.prepare(
+    "SELECT id FROM orders WHERE upgrade_of = ? AND status IN ('pending_payment', 'slip_uploaded') ORDER BY created_at DESC LIMIT 1"
+  ).bind(order.id).first();
+  if (open) return json({ ok: true, orderId: open.id });
+  const id = `ord_${randHex(6)}`;
+  await env.DB.prepare(
+    `INSERT INTO orders (id, email, phone, template_id, agreed_at, status, plan, amount_total, currency, upgrade_of, customer_id)
+     VALUES (?, ?, ?, ?, datetime('now'), 'pending_payment', 'upgrade', ?, 'USD', ?, ?)`
+  ).bind(id, order.email, order.phone, order.template_id, UPGRADE.cents, order.id, order.customer_id).run();
+  notifyTelegram(env, ctx, `⬆️ Upgrade started: ${order.id} → Premium ${usd(UPGRADE.cents)} — ${order.phone || order.email || ""}`);
+  return json({ ok: true, orderId: id });
 }
 
 // POST /api/my-invite — couple edits their live invitation (session-authenticated).
@@ -2092,6 +2171,9 @@ async function myInvitePhotoUpload(request, env, url) {
   if (!["hero", "story", "groom", "bride", "anime", "groomnow", "bridenow", "music", "khqr"].includes(slot) &&
       !PHOTO_LISTS[slot]) {
     return json({ error: "Unknown upload slot" }, 400);
+  }
+  if ((slot === "music" || slot === "khqr") && !planFeatures(order.plan).premium) {
+    return json({ error: "Music and the gift section are Premium features — upgrade to add them." }, 403);
   }
 
   // Music is the one audio slot; everything else must be an image.
@@ -2432,7 +2514,9 @@ async function handleGift(request, env, ctx) {
   const invite = await getInvite(env, slug);
   if (!invite) return json({ error: "Unknown invitation" }, 404);
   const config = JSON.parse(invite.config_json);
-  if (!config.khqrImage || config.giftReport === false) return json({ error: "Gifts are not open" }, 400);
+  if (!planFeatures(invite.plan).gift || !config.khqrImage || config.giftReport === false) {
+    return json({ error: "Gifts are not open" }, 400);
+  }
   if (await overLimit(env, `gift:${clientIp(request)}`, 10, 3600)) {
     return json({ error: "Too many tries — please wait a little." }, 429);
   }
@@ -2470,6 +2554,9 @@ async function dashGift(request, env) {
   const invite = await getInvite(env, slug);
   const key = request.headers.get("X-Dash-Key") || "";
   if (!invite || !key || key !== invite.dash_key) return json({ error: "Unauthorized" }, 401);
+  if (!planFeatures(invite.plan).gift) {
+    return json({ error: "The gift ledger is a Premium feature — upgrade in your editor." }, 403);
+  }
 
   if (body.action === "add") {
     const currency = GIFT_CURRENCIES[body.currency] !== undefined ? body.currency : "USD";
@@ -2530,6 +2617,11 @@ async function coupleAddGuests(request, env, url) {
 
   const guests = Array.isArray(body.guests) ? body.guests.slice(0, 500) : [];
   if (!guests.length) return json({ error: "guests[] required" }, 400);
+  const limit = planFeatures(invite.plan).guestLimit;
+  if (limit && guests.length > limit) {
+    return json({ error: `Your Essential plan includes up to ${limit} guests, and this list has ${guests.length}. ` +
+      `Shorten the list, or upgrade to Premium in your editor for unlimited guests.` }, 400);
+  }
 
   // Each upload is the complete list, so the previous one is cleared first.
   // Re-uploading a corrected spreadsheet otherwise piled duplicates on top,
@@ -2636,7 +2728,7 @@ async function handleIntake(request, env, ctx) {
 
   const orderId = String(body.orderId || "");
   const order = await env.DB.prepare(
-    "SELECT id, status, template_id, access_code, intake_json FROM orders WHERE id = ?"
+    "SELECT id, status, template_id, access_code, intake_json, plan FROM orders WHERE id = ?"
   ).bind(orderId).first();
   if (!order) return json({ error: "Order not found — payment may still be processing. Try again in a minute." }, 404);
   if (order.status === "pending_payment" || order.status === "slip_uploaded") {
@@ -2798,6 +2890,7 @@ async function serveDashboard(request, env, url) {
   if (!invite || !key || key !== invite.dash_key) {
     return new Response("Not found", { status: 404 });
   }
+  const feat = planFeatures(invite.plan);
 
   // totalVisits() swallows its own errors: the counter is the newest table
   // here, and a dashboard that 500s because a migration hasn't been applied
@@ -2958,13 +3051,17 @@ async function serveDashboard(request, env, url) {
   td.amt{font-weight:500;white-space:nowrap;}
   tr.unchecked td{background:#fffaf0;}
   .chk{display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer;}
+  .upsell{background:#fff8ec;border:1px solid #f0dcb4;border-radius:12px;padding:14px 16px;line-height:1.6;font-size:14px;margin:4px 0 6px;}
+  .upsell a{display:inline-block;margin-top:4px;font-weight:500;}
+  .upsell .km{display:block;color:var(--sub);font-size:13px;margin-top:4px;}
 </style></head><body><div class="wrap">
   <h1>${esc(config.coupleA)} &amp; ${esc(config.coupleB)}</h1>
   <div class="sub">${esc(config.dateDisplay || config.dateISO || "")} · ${esc(config.venueName || "")}</div>
 
   <div class="tiles">
     <div class="tile"><div class="n">${totalViews}</div><div class="l">Times opened</div></div>
-    <div class="tile"><div class="n">${headcount}</div><div class="l">People coming</div></div>
+    ${feat.premium ? "" : `<div class="tile"><div class="n">${guests.length} / ${feat.guestLimit}</div><div class="l">Guests</div></div>`}
+    ${!feat.premium ? "" : `<div class="tile"><div class="n">${headcount}</div><div class="l">People coming</div></div>
     ${config.rsvpParts === false ? "" : `<div class="tile"><div class="n">${morningCount}</div><div class="l">Morning</div></div>
     <div class="tile"><div class="n">${eveningCount}</div><div class="l">Evening</div></div>`}
     <div class="tile"><div class="n">${accepted.length}</div><div class="l">Attending replies</div></div>
@@ -2972,8 +3069,14 @@ async function serveDashboard(request, env, url) {
     <div class="tile"><div class="n">${declined.length}</div><div class="l">Can't come</div></div>
     ${guests.length ? `<div class="tile"><div class="n">${notReplied.length}</div><div class="l">Not replied</div></div>` : ""}
     <div class="tile"><div class="n">${wishes.length}</div><div class="l">Wishes</div></div>
-    ${gifts.length ? `<div class="tile"><div class="n">${gifts.length}</div><div class="l">Gifts</div></div>` : ""}
+    ${gifts.length ? `<div class="tile"><div class="n">${gifts.length}</div><div class="l">Gifts</div></div>` : ""}`}
   </div>
+  ${feat.premium ? "" : `<div class="upsell">
+    <b>You're on the Essential plan</b> — up to ${feat.guestLimit} personalized guest links.
+    RSVP replies, guest wishes, background music and the KHQR gift section come with Premium.
+    <a href="/edit.html">Upgrade for ${esc(usd(UPGRADE.cents))} in your editor →</a>
+    <span class="km">គម្រោង Essential — ភ្ញៀវរហូតដល់ ${feat.guestLimit} នាក់។ ដំឡើងទៅ Premium ដើម្បីទទួលការឆ្លើយតប ពរ តន្ត្រី និងចំណងដៃ។</span>
+  </div>`}
 
   <h2>Share your invitation</h2>
   <div class="sharebox">
@@ -2985,14 +3088,14 @@ async function serveDashboard(request, env, url) {
     </div>
   </div>
 
-  <h2>RSVPs (${rsvps.length}) — <a href="/dash/${esc(slug)}/rsvps.csv?key=${esc(key)}">export CSV</a></h2>
+  ${!feat.premium ? "" : `<h2>RSVPs (${rsvps.length}) — <a href="/dash/${esc(slug)}/rsvps.csv?key=${esc(key)}">export CSV</a></h2>
   <div class="scroll">
   ${rsvps.length ? `<table><tr><th>Name</th><th>Reply</th><th>People</th><th>Part</th><th>Note</th><th>When</th><th></th></tr>${rsvpRows}</table>` : `<p class="empty">No RSVPs yet — share your link!</p>`}
   </div>
   ${notReplied.length ? `<details class="pending"><summary>Not replied yet (${notReplied.length}) — guests from your list</summary>
-    <ul>${notRepliedList}</ul></details>` : ""}
+    <ul>${notRepliedList}</ul></details>` : ""}`}
 
-  <h2>Personalized guest links (${guests.length})</h2>
+  <h2>Personalized guest links (${guests.length}${feat.guestLimit ? ` / ${feat.guestLimit}` : ""})</h2>
   <div class="sharebox" style="display:block">
     <p style="margin:0 0 10px">Upload your guest list — Excel (.xlsx) or CSV, one guest per row:
       <b>column A</b> = how to address them (លោក, លោកស្រី, Mr., គ្រួសារ …),
@@ -3010,7 +3113,7 @@ async function serveDashboard(request, env, url) {
   ${guests.length ? `<table><tr><th>Guest</th><th>Link</th><th></th></tr>${guestRows}</table>` : `<p class="empty">No personalized links yet — upload your guest list above.</p>`}
   </div>
 
-  <h2 id="gifts">Gift ledger · បញ្ជីចំណងដៃ (${gifts.length})${gifts.length ? ` — <a href="/dash/${esc(slug)}/gifts.csv?key=${esc(key)}">export CSV</a>` : ""}</h2>
+  ${!feat.premium ? "" : `<h2 id="gifts">Gift ledger · បញ្ជីចំណងដៃ (${gifts.length})${gifts.length ? ` — <a href="/dash/${esc(slug)}/gifts.csv?key=${esc(key)}">export CSV</a>` : ""}</h2>
   <p style="color:var(--sub);font-size:13px;line-height:1.6;margin:-6px 0 14px">Only you can see this. Gifts sent by KHQR go straight to your own account —
     guests who tell you what they sent appear here automatically; check each one against your bank app.
     Add cash envelopes yourself below. <span class="km">មានតែអ្នកទេដែលមើលឃើញបញ្ជីនេះ។</span></p>
@@ -3034,7 +3137,7 @@ async function serveDashboard(request, env, url) {
   </div>
 
   <h2>Wishes (${wishes.length})</h2>
-  ${wishes.length ? wishItems : `<p class="empty">No wishes yet.</p>`}
+  ${wishes.length ? wishItems : `<p class="empty">No wishes yet.</p>`}`}
 </div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
@@ -3100,7 +3203,8 @@ async function serveDashboard(request, env, url) {
     }); });
   }
   function reloadAtGifts() { location.hash = 'gifts'; location.reload(); }
-  document.getElementById('giftAdd').addEventListener('submit', function (e) {
+  var giftAddForm = document.getElementById('giftAdd');
+  if (giftAddForm) giftAddForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target, giftMsg = document.getElementById('giftMsg');
     var sub = f.querySelector('button'); sub.disabled = true; giftMsg.textContent = 'Saving…';

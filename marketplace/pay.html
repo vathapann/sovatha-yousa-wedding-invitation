@@ -138,7 +138,7 @@
   // Same short reference the owner sees, so a payment is easy to match.
   $('payRef').textContent = 'MK-' + orderId.replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase();
 
-  var done = false;
+  var done = false, isUpgrade = false;
   function reflectStatus(status) {
     if (done) return;
     if (status === 'paid' || status === 'intake_received' || status === 'published') {
@@ -146,8 +146,11 @@
       stopTimers();
       $('payBox').hidden = true;
       $('intro').hidden = true;
-      show('ok', '✅ Payment received — thank you! · ទទួលបានការបង់ប្រាក់ហើយ<br>' +
-        '<a href="/intake.html?session_id=' + encodeURIComponent(orderId) + '">Continue to customize your invitation →</a>');
+      show('ok', isUpgrade
+        ? '✅ Premium unlocked — thank you! · បានដំឡើងទៅ Premium ហើយ<br>' +
+          '<a href="/edit.html">Back to your editor →</a>'
+        : '✅ Payment received — thank you! · ទទួលបានការបង់ប្រាក់ហើយ<br>' +
+          '<a href="/intake.html?session_id=' + encodeURIComponent(orderId) + '">Continue to customize your invitation →</a>');
     } else if (status === 'slip_uploaded') {
       show('wait', '🧾 Slip received — we\'re verifying your payment. This page will update automatically, and you can safely close it and come back later.');
     }
@@ -163,7 +166,8 @@
       .then(function (d) {
         if (d.error) { show('err', 'Order not found — please start again.'); return; }
         $('amount').textContent = d.amount || '';
-        $('planName').textContent = d.plan ? d.plan + ' plan' : '';
+        isUpgrade = !!d.upgrade;
+        $('planName').textContent = d.plan ? d.plan + (isUpgrade ? '' : ' plan') : '';
         if (d.status !== 'pending_payment' && d.status !== 'slip_uploaded') { reflectStatus(d.status); return; }
         reflectStatus(d.status);
         if (!d.enabled || !d.qr) { manual(); return; }
