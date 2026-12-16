@@ -88,8 +88,8 @@
       <ol class="steps">
         <li><span class="n">1</span><span>In Telegram, tap <b>Start</b>.
           <span class="km">នៅក្នុង Telegram សូមចុច Start។</span></span></li>
-        <li><span class="n">2</span><span>Tap <b>✅ Sign in to Weditation</b> in the message we send you — that&rsquo;s it.
-          <span class="km">ចុចប៊ូតុង «Sign in» ក្នុងសារដែលយើងផ្ញើទៅ — រួចរាល់។</span></span></li>
+        <li><span class="n">2</span><span>We&rsquo;ll send you a 6-digit code. <b>Come back to this page</b> and type it in.
+          <span class="km">យើងនឹងផ្ញើលេខកូដ ៦ ខ្ទង់។ សូមត្រឡប់មកទំព័រនេះវិញ ហើយបញ្ចូលលេខកូដ។</span></span></li>
       </ol>
       <a class="btn tg-btn" id="tgOpen" rel="noopener">Open Telegram</a>
       <p class="muted" id="tgWaitLine">Waiting for Telegram…</p>
@@ -97,8 +97,8 @@
     </div>
 
     <div id="tgOtp" hidden>
-      <p class="muted">Check Telegram and tap <b>✅ Sign in to Weditation</b> — or type the 6-digit code here.
-        <span class="km">នៅក្នុង Telegram ចុចប៊ូតុង «Sign in» — ឬបញ្ចូលលេខកូដ ៦ ខ្ទង់នៅទីនេះ។</span></p>
+      <p class="muted">Enter the 6-digit code we sent to your Telegram.
+        <span class="km">បញ្ចូលលេខកូដ ៦ ខ្ទង់ដែលយើងបានផ្ញើទៅ Telegram។</span></p>
       <input id="lotp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="······">
       <button id="tgVerify" type="button">Sign in · ចូល</button>
       <button class="linklike" id="tgResend" type="button">Resend code · ផ្ញើម្តងទៀត</button>
@@ -117,11 +117,11 @@
         <p class="muted">One-time step: connect Telegram so we can send you a secure code.
           <span class="km">ភ្ជាប់ Telegram ដើម្បីទទួលលេខកូដដោយសុវត្ថិភាព។</span></p>
         <a id="codeLinkBtn" class="btn tg-btn" rel="noopener">Connect Telegram</a>
-        <p class="muted">Waiting for you to press <b>Start</b> in Telegram… then tap <b>✅ Sign in</b> in our message.</p>
+        <p class="muted">Waiting for you to press <b>Start</b> in Telegram… then come back here for your code.</p>
       </div>
       <div id="codeOtp" hidden>
-        <p class="muted">Check Telegram and tap <b>✅ Sign in to Weditation</b> — or type the 6-digit code here.
-          <span class="km">នៅក្នុង Telegram ចុចប៊ូតុង «Sign in» — ឬបញ្ចូលលេខកូដ ៦ ខ្ទង់នៅទីនេះ។</span></p>
+        <p class="muted">Enter the 6-digit code we sent to your Telegram.
+          <span class="km">បញ្ចូលលេខកូដ ៦ ខ្ទង់ដែលយើងបានផ្ញើទៅ Telegram។</span></p>
         <input id="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="······">
         <button id="codeVerify" type="button">Sign in · ចូល</button>
         <button class="linklike" id="codeResend" type="button">Resend code · ផ្ញើម្តងទៀត</button>
@@ -172,16 +172,6 @@
   }
   function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
 
-  // If the Telegram button opened this same browser, the sign-in cookie is
-  // already here — notice it and switch to the account without a code.
-  var watch = null;
-  function signedInCheck() {
-    if (watch === null) return;
-    api('/api/account').then(function (res) { if (watch !== null && res.ok && res.d.ok) loadAccount(); }).catch(function () {});
-  }
-  function startWatch() { if (watch === null) watch = setInterval(signedInCheck, 4000); }
-  function stopWatch() { if (watch !== null) { clearInterval(watch); watch = null; } }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) signedInCheck(); });
   function msg(id, text, cls) {
     var el = $(id);
     el.className = cls || 'err';
@@ -192,7 +182,7 @@
 
   /* ── Signed-out view ── */
   function showLogin() {
-    stopPoll(); stopWatch();
+    stopPoll();
     $('loading').hidden = true;
     $('accountView').hidden = true;
     $('loginView').hidden = false;
@@ -233,7 +223,6 @@
     setTgLink($('tgOpen'), linkUrl);
     only(['tgStart', 'tgWait', 'tgOtp'], 'tgWait');
     pollLogin();
-    startWatch();
   }
 
   $('tgGo').addEventListener('click', function (e) {
@@ -309,7 +298,6 @@
   function codeStart(code) {
     if (!code) return;
     lastCode = code; msg('loginErr', '');
-    startWatch();
     var btn = $('codeGo'); btn.disabled = true;
     api('/api/auth/start', { code: code }).then(function (res) {
       btn.disabled = false;
@@ -386,7 +374,7 @@
   }
 
   function loadAccount() {
-    stopPoll(); stopWatch();
+    stopPoll();
     return api('/api/account').then(function (res) {
       if (!res.ok || !res.d.ok) { showLogin(); return; }
       $('loading').hidden = true;
@@ -429,14 +417,7 @@
     api('/api/auth/logout', {}).then(showLogin).catch(showLogin);
   });
 
-  var magic = new URLSearchParams(location.search).get('magic');
-  if (magic) history.replaceState(null, '', location.pathname);
-  loadAccount().then(function () {
-    if (magic === 'expired' && !$('loginView').hidden) {
-      msg('loginErr', 'That sign-in button has expired or was already used — please sign in again. ' +
-        '· ប៊ូតុងនេះផុតកំណត់ ឬបានប្រើរួចហើយ — សូមចូលម្តងទៀត។');
-    }
-  });
+  loadAccount();
 })();
 </script>
 </body>
