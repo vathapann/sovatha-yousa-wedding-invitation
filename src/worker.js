@@ -41,6 +41,9 @@ export default {
     if (request.method === "GET" && pathname === "/api/access") {
       return accessLookup(env, url);
     }
+    if (request.method === "GET" && pathname === "/auth/magic") {
+      return magicLogin(env, url);
+    }
     if (request.method === "POST" && pathname === "/api/auth/start") {
       return authStart(request, env, ctx, url);
     }
@@ -1531,28 +1534,78 @@ async function sha256Hex(s) {
 }
 function otpHash(env, orderId, otp) { return sha256Hex(`${orderId}:${otp}:${sessionKey(env)}`); }
 
-async function sendTelegram(env, chatId, text) {
+async function sendTelegram(env, chatId, text, replyMarkup) {
   if (!env.TELEGRAM_BOT_TOKEN) return false;
   try {
     const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text }),
+      body: JSON.stringify(Object.assign({ chat_id: chatId, text }, replyMarkup ? { reply_markup: replyMarkup } : {})),
     });
     return r.ok;
   } catch { return false; }
 }
 
-// Create + store + deliver a 6-digit OTP to a linked order. Reuses a code < 30s old.
-async function issueOtp(env, order) {
+// Create + store + deliver a 6-digit OTP to a linked order (or customer —
+// auth_otps.order_id holds either id). Reuses a code < 30s old.
+// The message also carries a one-tap "Sign in" button (see magicLogin), so
+// people don't have to switch back to the browser and type the code. The
+// button only goes out for an https origin: Telegram refuses localhost URLs.
+async function issueOtp(env, order, origin = SITE_ORIGIN) {
   const now = Math.floor(Date.now() / 1000);
   const existing = await env.DB.prepare("SELECT sent_at FROM auth_otps WHERE order_id = ?").bind(order.id).first();
   if (existing && now - existing.sent_at < 30) return true; // just sent one — don't spam
   const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  const codeHash = await otpHash(env, order.id, otp);
   await env.DB.prepare(
     "INSERT OR REPLACE INTO auth_otps (order_id, code_hash, expires_at, attempts, sent_at) VALUES (?, ?, ?, 0, ?)"
-  ).bind(order.id, await otpHash(env, order.id, otp), now + 300, now).run();
+  ).bind(order.id, codeHash, now + 300, now).run();
+  const button = /^https:\/\//.test(origin || "");
+  const markup = button ? { inline_keyboard: [[{
+    text: "✅ Sign in to Weditation · ចូលគណនី",
+    url: `${origin}/auth/magic?k=${encodeURIComponent(order.id)}&m=${await magicSig(env, order.id, codeHash)}`,
+  }]] } : null;
+  const intro = button
+    ? `🔐 Tap the button below to sign in — no typing needed.\nចុចប៊ូតុងខាងក្រោម ដើម្បីចូលគណនី។\n\nOr type this code on the website: ${otp}`
+    : `🔐 Your Weditation login code is: ${otp}`;
   return sendTelegram(env, order.tg_chat_id,
-    `🔐 Your Weditation login code is: ${otp}\n\nIt expires in 5 minutes. Never share it with anyone — we will never ask you for it. If you didn't request it, you can ignore this message.`);
+    `${intro}\n\nIt expires in 5 minutes. Never share it with anyone — we will never ask you for it. If you didn't request it, you can ignore this message.`,
+    markup);
+}
+
+// The button's secret is tied to the current code, so it dies with it:
+// single use, 5 minutes, replaced whenever a new code is sent.
+function magicSig(env, key, codeHash) { return hmacB64(sessionKey(env), `magic:${key}:${codeHash}`); }
+
+// GET /auth/magic?k=<order or customer id>&m=<sig> — the Telegram button.
+// Signs in whichever browser Telegram opens, then lands on My invitations.
+async function magicLogin(env, url) {
+  const key = String(url.searchParams.get("k") || "");
+  const sig = String(url.searchParams.get("m") || "");
+  const fail = () => new Response(null, { status: 302, headers: { Location: "/my?magic=expired", "Cache-Control": "no-store" } });
+  if (!/^(ord|cus)_[0-9a-f]+$/.test(key) || !sig) return fail();
+  const row = await env.DB.prepare("SELECT code_hash, expires_at, attempts FROM auth_otps WHERE order_id = ?").bind(key).first();
+  if (!row || row.expires_at < Math.floor(Date.now() / 1000) || row.attempts >= 5) return fail();
+  if ((await magicSig(env, key, row.code_hash)) !== sig) return fail();
+  await env.DB.prepare("DELETE FROM auth_otps WHERE order_id = ?").bind(key).run();
+
+  const cookies = [];
+  let customerId = null;
+  if (key.startsWith("cus_")) {
+    customerId = key;
+  } else {
+    // Access-code login: open that order, plus the account of its Telegram chat.
+    await env.DB.prepare("UPDATE orders SET link_token = NULL WHERE id = ?").bind(key).run();
+    cookies.push(sessionCookie(await makeSession(env, key), url));
+    const order = await env.DB.prepare("SELECT tg_chat_id FROM orders WHERE id = ?").bind(key).first();
+    if (order && order.tg_chat_id) customerId = await customerForChat(env, order.tg_chat_id);
+  }
+  if (customerId) {
+    await env.DB.prepare("UPDATE customers SET last_login_at = datetime('now') WHERE id = ?").bind(customerId).run();
+    cookies.push(acctCookie(await makeAcctSession(env, customerId), url));
+  }
+  const headers = new Headers({ Location: "/my", "Cache-Control": "no-store" });
+  for (const c of cookies) headers.append("Set-Cookie", c);
+  return new Response(null, { status: 302, headers });
 }
 
 // Build the status-appropriate portal links for a signed-in order.
@@ -1605,7 +1658,7 @@ async function authStart(request, env, ctx, url) {
     if (await overLimit(env, `otp:${order.id}`, 5, 600)) {
       return json({ error: "Too many code requests — please wait a few minutes." }, 429);
     }
-    if (!(await issueOtp(env, order))) {
+    if (!(await issueOtp(env, order, url.origin))) {
       return json({ error: "Couldn't send your code via Telegram. Please contact us." }, 502);
     }
     return json({ step: "otp", orderId: order.id });
@@ -1634,7 +1687,7 @@ async function authLinkStatus(request, env, ctx, url) {
   ).bind(token).first();
   if (!order) return json({ linked: false, found: false });
   if (!order.tg_chat_id) return json({ linked: false });
-  if (!(await overLimit(env, `otp:${order.id}`, 5, 600))) await issueOtp(env, order);
+  if (!(await overLimit(env, `otp:${order.id}`, 5, 600))) await issueOtp(env, order, url.origin);
   return json({ linked: true, orderId: order.id });
 }
 
@@ -1702,6 +1755,9 @@ function authLogout(url) { return jsonCookie({ ok: true }, [clearSessionCookie(u
    ──────────────────────────────────────────────────────────── */
 
 const LOGIN_TOKEN_TTL = 600; // 10 minutes to press Start and type the code
+// Where Telegram sign-in buttons point when no request origin is at hand
+// (the bot webhook only ever runs in production).
+const SITE_ORIGIN = "https://weditation.love";
 
 // Shared OTP check for account logins (auth_otps is keyed by customer id here).
 async function checkOtp(env, key, otp) {
@@ -1732,11 +1788,11 @@ async function loginToken(env, token) {
   return row;
 }
 
-async function sendLoginCode(env, customerId) {
+async function sendLoginCode(env, customerId, origin) {
   if (await overLimit(env, `otp:${customerId}`, 5, 600)) return "limit";
   const c = await env.DB.prepare("SELECT tg_chat_id FROM customers WHERE id = ?").bind(customerId).first();
   if (!c || !c.tg_chat_id) return "nochat";
-  return (await issueOtp(env, { id: customerId, tg_chat_id: c.tg_chat_id })) ? "sent" : "failed";
+  return (await issueOtp(env, { id: customerId, tg_chat_id: c.tg_chat_id }, origin)) ? "sent" : "failed";
 }
 
 // POST /api/account/login/start → { token, linkUrl }
@@ -1757,7 +1813,7 @@ async function accountLoginStart(request, env, url) {
   if (env.TELEGRAM_CHAT_ID && ["localhost", "127.0.0.1"].includes(url.hostname)) {
     const customerId = await customerForChat(env, env.TELEGRAM_CHAT_ID);
     await env.DB.prepare("UPDATE login_tokens SET customer_id = ? WHERE token = ?").bind(customerId, token).run();
-    await sendLoginCode(env, customerId);
+    await sendLoginCode(env, customerId, url.origin);
   }
 
   const uname = await botUsername(env);
@@ -1793,7 +1849,7 @@ async function accountLoginResend(request, env) {
   try { body = await request.json(); } catch { return json({ error: "Bad JSON" }, 400); }
   const row = await loginToken(env, String(body.token || ""));
   if (!row || !row.customer_id) return json({ error: "This login has expired — start again." }, 400);
-  const r = await sendLoginCode(env, row.customer_id);
+  const r = await sendLoginCode(env, row.customer_id, new URL(request.url).origin);
   if (r === "limit") return json({ error: "Too many code requests — please wait a few minutes." }, 429);
   if (r !== "sent") return json({ error: "Couldn't send your code via Telegram. Please contact us." }, 502);
   return json({ ok: true });

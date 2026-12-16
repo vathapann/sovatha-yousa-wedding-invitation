@@ -30,6 +30,11 @@
     .muted{color:var(--sub);font-size:13px;line-height:1.7;margin:14px 0;}
     .err{margin-top:16px;color:#a33;line-height:1.6;}
     .note{margin-top:16px;color:#3b7a4b;line-height:1.6;}
+    .steps{text-align:left;margin:0 auto 6px;max-width:340px;padding:0;list-style:none;}
+    .steps li{display:flex;gap:12px;align-items:flex-start;margin:12px 0;color:var(--ink);font-size:14px;line-height:1.55;}
+    .steps .n{flex:none;width:26px;height:26px;border-radius:50%;background:#2aabee;color:#fff;font-size:13px;
+      display:flex;align-items:center;justify-content:center;margin-top:1px;}
+    .steps .km{color:var(--sub);}
     .divider{display:flex;align-items:center;gap:12px;color:var(--sub);font-size:12px;letter-spacing:.1em;
       text-transform:uppercase;margin:30px 0 6px;}
     .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line);}
@@ -80,16 +85,20 @@
     </div>
 
     <div id="tgWait" hidden>
-      <p class="muted">In Telegram, tap <b>Start</b>. We&rsquo;ll send you a 6-digit code there.
-        <span class="km">នៅក្នុង Telegram សូមចុច Start។ យើងនឹងផ្ញើលេខកូដ ៦ ខ្ទង់ទៅអ្នក។</span></p>
+      <ol class="steps">
+        <li><span class="n">1</span><span>In Telegram, tap <b>Start</b>.
+          <span class="km">នៅក្នុង Telegram សូមចុច Start។</span></span></li>
+        <li><span class="n">2</span><span>Tap <b>✅ Sign in to Weditation</b> in the message we send you — that&rsquo;s it.
+          <span class="km">ចុចប៊ូតុង «Sign in» ក្នុងសារដែលយើងផ្ញើទៅ — រួចរាល់។</span></span></li>
+      </ol>
       <a class="btn tg-btn" id="tgOpen" target="_blank" rel="noopener">Open Telegram</a>
       <p class="muted" id="tgWaitLine">Waiting for Telegram…</p>
       <button class="linklike" id="tgCancel" type="button">Start over · ចាប់ផ្តើមឡើងវិញ</button>
     </div>
 
     <div id="tgOtp" hidden>
-      <p class="muted">Enter the 6-digit code we sent to your Telegram.
-        <span class="km">បញ្ចូលលេខកូដ ៦ ខ្ទង់ដែលយើងបានផ្ញើទៅ Telegram។</span></p>
+      <p class="muted">Check Telegram and tap <b>✅ Sign in to Weditation</b> — or type the 6-digit code here.
+        <span class="km">នៅក្នុង Telegram ចុចប៊ូតុង «Sign in» — ឬបញ្ចូលលេខកូដ ៦ ខ្ទង់នៅទីនេះ។</span></p>
       <input id="lotp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="······">
       <button id="tgVerify" type="button">Sign in · ចូល</button>
       <button class="linklike" id="tgResend" type="button">Resend code · ផ្ញើម្តងទៀត</button>
@@ -108,10 +117,11 @@
         <p class="muted">One-time step: connect Telegram so we can send you a secure code.
           <span class="km">ភ្ជាប់ Telegram ដើម្បីទទួលលេខកូដដោយសុវត្ថិភាព។</span></p>
         <a id="codeLinkBtn" class="btn tg-btn" target="_blank" rel="noopener">Connect Telegram</a>
-        <p class="muted">Waiting for you to press <b>Start</b> in Telegram…</p>
+        <p class="muted">Waiting for you to press <b>Start</b> in Telegram… then tap <b>✅ Sign in</b> in our message.</p>
       </div>
       <div id="codeOtp" hidden>
-        <p class="muted">Enter the 6-digit code we sent to your Telegram.</p>
+        <p class="muted">Check Telegram and tap <b>✅ Sign in to Weditation</b> — or type the 6-digit code here.
+          <span class="km">នៅក្នុង Telegram ចុចប៊ូតុង «Sign in» — ឬបញ្ចូលលេខកូដ ៦ ខ្ទង់នៅទីនេះ។</span></p>
         <input id="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="······">
         <button id="codeVerify" type="button">Sign in · ចូល</button>
         <button class="linklike" id="codeResend" type="button">Resend code · ផ្ញើម្តងទៀត</button>
@@ -161,6 +171,17 @@
     });
   }
   function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
+
+  // If the Telegram button opened this same browser, the sign-in cookie is
+  // already here — notice it and switch to the account without a code.
+  var watch = null;
+  function signedInCheck() {
+    if (watch === null) return;
+    api('/api/account').then(function (res) { if (watch !== null && res.ok && res.d.ok) loadAccount(); }).catch(function () {});
+  }
+  function startWatch() { if (watch === null) watch = setInterval(signedInCheck, 4000); }
+  function stopWatch() { if (watch !== null) { clearInterval(watch); watch = null; } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) signedInCheck(); });
   function msg(id, text, cls) {
     var el = $(id);
     el.className = cls || 'err';
@@ -171,7 +192,7 @@
 
   /* ── Signed-out view ── */
   function showLogin() {
-    stopPoll();
+    stopPoll(); stopWatch();
     $('loading').hidden = true;
     $('accountView').hidden = true;
     $('loginView').hidden = false;
@@ -199,6 +220,7 @@
       } else if (win) win.close();
       only(['tgStart', 'tgWait', 'tgOtp'], 'tgWait');
       pollLogin();
+      startWatch();
     }).catch(function () {
       btn.disabled = false; if (win) win.close();
       msg('loginErr', 'Something went wrong — try again.');
@@ -249,6 +271,7 @@
   function codeStart(code) {
     if (!code) return;
     lastCode = code; msg('loginErr', '');
+    startWatch();
     var btn = $('codeGo'); btn.disabled = true;
     api('/api/auth/start', { code: code }).then(function (res) {
       btn.disabled = false;
@@ -325,7 +348,7 @@
   }
 
   function loadAccount() {
-    stopPoll();
+    stopPoll(); stopWatch();
     return api('/api/account').then(function (res) {
       if (!res.ok || !res.d.ok) { showLogin(); return; }
       $('loading').hidden = true;
@@ -368,7 +391,14 @@
     api('/api/auth/logout', {}).then(showLogin).catch(showLogin);
   });
 
-  loadAccount();
+  var magic = new URLSearchParams(location.search).get('magic');
+  if (magic) history.replaceState(null, '', location.pathname);
+  loadAccount().then(function () {
+    if (magic === 'expired' && !$('loginView').hidden) {
+      msg('loginErr', 'That sign-in button has expired or was already used — please sign in again. ' +
+        '· ប៊ូតុងនេះផុតកំណត់ ឬបានប្រើរួចហើយ — សូមចូលម្តងទៀត។');
+    }
+  });
 })();
 </script>
 </body>
